@@ -62,9 +62,11 @@ class AthleteExport implements FromCollection, WithHeadings, WithMapping, WithSt
         ];
     }
 
+    use \App\Exports\Concerns\SanitizesSpreadsheetCells;
+
     public function map($athlete): array
     {
-        return [
+        return $this->sanitizeRow([
             $athlete->nombre,
             $athlete->apellido_paterno,
             $athlete->apellido_materno,
@@ -85,7 +87,7 @@ class AthleteExport implements FromCollection, WithHeadings, WithMapping, WithSt
             $athlete->contacto_telefono,
             $athlete->contacto_relacion,
             $athlete->habilitado_booleano ? 'SÍ' : 'NO',
-        ];
+        ]);
     }
 
     public function columnWidths(): array

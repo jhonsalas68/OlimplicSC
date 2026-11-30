@@ -41,6 +41,7 @@ class CobrosMultiplesTest extends TestCase
             'username' => 'admintest',
             'email' => 'admin@test.com',
             'password' => bcrypt('password'),
+            'is_active' => true,
         ]);
 
         \Spatie\Permission\Models\Role::create(['name' => 'Admin']);

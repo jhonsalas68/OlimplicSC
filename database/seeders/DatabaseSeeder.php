@@ -21,25 +21,36 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
         ]);
 
-        // Crear usuario administrativo de prueba
-        $admin = User::firstOrCreate([
-            'email' => 'admin@olimpicsc.com',
-        ], [
-            'name' => 'Administrador',
-            'last_name' => 'Principal',
-            'username' => 'ADM01',
-            'password' => Hash::make('adm123'),
-            'is_active' => true,
-        ]);
-        $admin->assignRole('SuperAdmin');
+        // Crear SuperAdmin inicial solo si no existe ninguno y se definió contraseña por entorno (o en local/testing)
+        if (!User::role('SuperAdmin')->exists()) {
+            $superAdminPassword = env('INITIAL_SUPERADMIN_PASSWORD');
+            if (!$superAdminPassword && app()->environment(['local', 'testing'])) {
+                $superAdminPassword = 'adm123';
+            }
 
-        // Usuario de prueba adicional (opcional)
-        User::firstOrCreate([
-            'email' => 'test@example.com',
-        ], [
-            'name' => 'Test User',
-            'username' => 'testuser',
-            'password' => Hash::make('1234567'),
-        ]);
+            if ($superAdminPassword) {
+                $admin = User::firstOrCreate([
+                    'email' => env('INITIAL_SUPERADMIN_EMAIL', 'admin@olimpicsc.com'),
+                ], [
+                    'name' => 'Administrador',
+                    'last_name' => 'Principal',
+                    'username' => env('INITIAL_SUPERADMIN_USERNAME', 'ADM01'),
+                    'password' => Hash::make($superAdminPassword),
+                    'is_active' => true,
+                ]);
+                $admin->assignRole('SuperAdmin');
+            }
+        }
+
+        // Usuario de prueba solo en entornos locales o de testing (nunca en producción)
+        if (app()->environment(['local', 'testing'])) {
+            User::firstOrCreate([
+                'email' => 'test@example.com',
+            ], [
+                'name' => 'Test User',
+                'username' => 'testuser',
+                'password' => Hash::make('1234567'),
+            ]);
+        }
     }
 }

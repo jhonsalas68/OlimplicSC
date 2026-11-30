@@ -403,7 +403,8 @@
                            "*Fecha:* " . $primerPayment->created_at->format('d/m/Y') . "\n\n" .
                            "*Descargar PDF:* {$publicUrl}\n\n" .
                            "¡Gracias por su pago!";
-                $waUrl = "https://wa.me/591" . $primerPayment->whatsapp_number . "?text=" . urlencode($mensaje);
+                $cleanWa = preg_replace('/\D+/', '', (string) $primerPayment->whatsapp_number);
+                $waUrl = "https://wa.me/591" . $cleanWa . "?text=" . urlencode($mensaje);
             @endphp
             <a href="{{ $waUrl }}" target="_blank" class="btn-whatsapp">
                 <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">

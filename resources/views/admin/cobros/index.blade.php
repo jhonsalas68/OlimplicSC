@@ -240,6 +240,29 @@
         spinner.classList.remove('hidden');
         searchIcon.classList.add('hidden');
 
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function safeImageUrl(foto) {
+            if (!foto || typeof foto !== 'string') return null;
+            const raw = foto.startsWith('http://') || foto.startsWith('https://')
+                ? foto
+                : (foto.startsWith('/') ? foto : '/storage/' + foto);
+            try {
+                const parsed = new URL(raw, window.location.origin);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+                return parsed.href;
+            } catch {
+                return null;
+            }
+        }
+
         fetch(`{{ route('cobros.search') }}?q=${encodeURIComponent(q)}`)
             .then(r => r.json())
             .then(data => {
@@ -254,10 +277,10 @@
                 data.forEach(atleta => {
                     const div = document.createElement('div');
                     div.className = 'atleta-item flex items-center gap-3 p-3 border border-slate-100 rounded-xl cursor-pointer shadow-sm hover:shadow-md transition-all';
-                    const avatarSrc = atleta.foto ? (atleta.foto.startsWith('http') ? atleta.foto : '/storage/' + atleta.foto) : null;
+                    const avatarSrc = safeImageUrl(atleta.foto);
                     const fotoHtml = avatarSrc
-                        ? `<img src="${avatarSrc}" class="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-slate-100">`
-                        : `<div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-red-600 flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0">${atleta.iniciales}</div>`;
+                        ? `<img src="${escapeHtml(avatarSrc)}" class="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-slate-100">`
+                        : `<div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-red-600 flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0">${escapeHtml(atleta.iniciales)}</div>`;
                     
                     const statusBadge = atleta.pagado_mes_actual 
                         ? '<span class="px-2 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-100 text-emerald-700 border border-emerald-200">Al Día</span>'
@@ -266,10 +289,10 @@
                     div.innerHTML = `${fotoHtml}
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-2">
-                                <p class="text-sm font-semibold text-slate-800 truncate">${atleta.nombre_completo}</p>
+                                <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(atleta.nombre_completo)}</p>
                                 ${statusBadge}
                             </div>
-                            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">CI: ${atleta.ci} &middot; ${atleta.categoria}</p>
+                            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">CI: ${escapeHtml(atleta.ci)} &middot; ${escapeHtml(atleta.categoria)}</p>
                         </div>`;
                     
                     div.addEventListener('click', () => seleccionarAtleta(atleta, div));
@@ -283,20 +306,43 @@
     }
 
     function seleccionarAtleta(atleta, el) {
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+        function safeImageUrl(foto) {
+            if (!foto || typeof foto !== 'string') return null;
+            const raw = foto.startsWith('http://') || foto.startsWith('https://')
+                ? foto
+                : (foto.startsWith('/') ? foto : '/storage/' + foto);
+            try {
+                const parsed = new URL(raw, window.location.origin);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+                return parsed.href;
+            } catch {
+                return null;
+            }
+        }
         document.querySelectorAll('.atleta-item').forEach(i => i.classList.remove('selected'));
         el.classList.add('selected');
         document.getElementById('athlete_id').value = atleta.id;
         const avatarEl = document.getElementById('atleta-avatar');
-        const avatarSrc = atleta.foto ? (atleta.foto.startsWith('http') ? atleta.foto : '/storage/' + atleta.foto) : null;
+        const avatarSrc = safeImageUrl(atleta.foto);
         
-        avatarEl.innerHTML = avatarSrc 
-            ? `<img src="${avatarSrc}" class="w-full h-full object-cover">` 
-            : atleta.iniciales;
+        if (avatarSrc) {
+            avatarEl.innerHTML = `<img src="${escapeHtml(avatarSrc)}" class="w-full h-full object-cover">`;
+        } else {
+            avatarEl.textContent = atleta.iniciales ?? '';
+        }
             
         document.getElementById('atleta-nombre').textContent = atleta.nombre_completo;
         document.getElementById('atleta-meta').textContent = `CI: ${atleta.ci} · ${atleta.categoria}`;
         
-        const ultimoLabel = atleta.ultimo_pago ? `Último: ${atleta.ultimo_pago}` : 'Sin pagos';
+        const ultimoLabel = atleta.ultimo_pago ? `Último: ${escapeHtml(atleta.ultimo_pago)}` : 'Sin pagos';
         const statusHtml = atleta.pagado_mes_actual 
             ? `<span class="text-emerald-600 font-bold flex items-center gap-1 justify-end"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg> AL DÍA</span>`
             : `<span class="text-rose-600 font-bold flex items-center gap-1 justify-end"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg> DEBE</span>`;
@@ -402,15 +448,17 @@
             const tr = document.createElement('tr');
             tr.className = "border-b border-slate-200";
 
+            const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
             const conceptoLabel = item.concepto === 'mensualidad' ? 'Mensualidad' : 'Artículo';
-            const detalleLabel = item.concepto === 'mensualidad' ? item.mes_correspondiente : (item.descripcion || 'Artículo Deportivo');
+            const detalleLabel = item.concepto === 'mensualidad' ? esc(item.mes_correspondiente) : esc(item.descripcion || 'Artículo Deportivo');
+            const extraDesc = item.concepto === 'mensualidad' && item.descripcion ? ' - ' + esc(item.descripcion) : '';
 
             tr.innerHTML = `
                 <td class="p-2.5 font-bold text-slate-800">${conceptoLabel}</td>
-                <td class="p-2.5 text-slate-500">${detalleLabel} ${item.concepto === 'mensualidad' && item.descripcion ? ' - ' + item.descripcion : ''}</td>
-                <td class="p-2.5 text-right font-semibold text-slate-800">Bs. ${item.monto.toFixed(2)}</td>
+                <td class="p-2.5 text-slate-500">${detalleLabel}${extraDesc}</td>
+                <td class="p-2.5 text-right font-semibold text-slate-800">Bs. ${Number(item.monto).toFixed(2)}</td>
                 <td class="p-2.5 text-center">
-                    <button type="button" onclick="removerItem(${item.id})" class="text-rose-500 hover:text-rose-700 transition-colors p-1" title="Eliminar ítem">
+                    <button type="button" onclick="removerItem(${Number(item.id)})" class="text-rose-500 hover:text-rose-700 transition-colors p-1" title="Eliminar ítem">
                         <svg class="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                     </button>
                 </td>

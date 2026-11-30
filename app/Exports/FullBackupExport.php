@@ -71,6 +71,8 @@ class FullBackupExport implements WithMultipleSheets
  */
 class BackupSheet implements FromCollection, WithHeadings, WithTitle, WithStyles, WithMapping
 {
+    use \App\Exports\Concerns\SanitizesSpreadsheetCells;
+
     public function __construct(
         private string $title,
         private $collection,
@@ -84,7 +86,7 @@ class BackupSheet implements FromCollection, WithHeadings, WithTitle, WithStyles
 
     public function headings(): array { return $this->headings; }
 
-    public function map($row): array { return ($this->mapper)($row); }
+    public function map($row): array { return $this->sanitizeRow(($this->mapper)($row)); }
 
     public function styles(Worksheet $sheet): array {
         return [

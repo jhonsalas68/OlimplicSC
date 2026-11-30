@@ -108,7 +108,7 @@ class SuperAdminController extends Controller
             return back()->with('success', '¡Respaldo enviado correctamente a tu correo (' . auth()->user()->email . ')!');
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error("Error enviando backup: " . $e->getMessage());
-            return back()->with('error', 'Error al enviar el respaldo: ' . $e->getMessage() . '. Asegúrate de haber configurado las variables de Gmail en Railway.');
+            return back()->with('error', 'No se pudo enviar el respaldo por correo. Revisa los logs y la configuración SMTP.');
         }
     }
 
@@ -121,6 +121,7 @@ class SuperAdminController extends Controller
 
         // Ajuste segun Driver
         $driver = DB::connection()->getDriverName();
+        $pdo = DB::connection()->getPdo();
         if ($driver === 'mysql') $sql .= "SET FOREIGN_KEY_CHECKS=0;\n\n";
 
         foreach ($tables as $table) {
@@ -147,7 +148,7 @@ class SuperAdminController extends Controller
                         }
                     }
                 } catch (\Exception $e) {
-                    $sql .= "-- No se pudo obtener estructura completa para {$driver}: " . $e->getMessage() . "\n\n";
+                    $sql .= "-- No se pudo obtener estructura completa para {$driver}.\n\n";
                 }
 
                 // INSERT datos
@@ -160,17 +161,19 @@ class SuperAdminController extends Controller
                 foreach ($rows as $row) {
                     $row  = (array) $row;
                     $cols = implode(', ', array_map(fn($c) => ($driver === 'pgsql' ? "\"$c\"" : "`$c`"), array_keys($row)));
-                    $vals = implode(', ', array_map(function ($v) {
-                        if (is_null($v))   return 'NULL';
-                        if (is_numeric($v)) return $v;
-                        return "'" . addslashes((string) $v) . "'";
+                    $vals = implode(', ', array_map(function ($v) use ($pdo) {
+                        if (is_null($v)) return 'NULL';
+                        if (is_bool($v)) return $v ? 'TRUE' : 'FALSE';
+                        if (is_int($v) || is_float($v)) return (string) $v;
+                        return $pdo->quote((string) $v);
                     }, array_values($row)));
                     $sql .= "INSERT INTO \"{$table}\" ({$cols}) VALUES ({$vals});\n";
                 }
                 $sql .= "\n";
 
             } catch (\Exception $e) {
-                $sql .= "-- Error en tabla {$table}: " . $e->getMessage() . "\n\n";
+                \Illuminate\Support\Facades\Log::error("Error generando backup de tabla {$table}: " . $e->getMessage());
+                $sql .= "-- Error omitido en tabla {$table}.\n\n";
             }
         }
 
@@ -191,23 +194,32 @@ class SuperAdminController extends Controller
     public function restore(Request $request)
     {
         $request->validate([
-            'file' => 'required|file|mimetypes:text/plain,application/sql,application/octet-stream|max:10240', // 10MB .sql extension validation can be tricky, so we use max
+            'file' => 'required|file|mimetypes:text/plain,application/sql,application/octet-stream|max:10240',
         ]);
 
         try {
             $sql = file_get_contents($request->file('file')->getRealPath());
-            
-            // Validate if it is somewhat an SQL string
+
             if (empty(trim($sql)) || !str_contains($sql, 'INSERT INTO')) {
-                 return back()->with('error', 'El archivo no parece ser un backup SQL válido.');
+                return back()->with('error', 'El archivo no parece ser un backup SQL válido.');
             }
 
-            // Ejecuta el backup masivo
-            DB::unprepared($sql);
+            // Bloquear sentencias administrativas o de sistema peligrosas (COPY PROGRAM, roles, acceso a archivos)
+            $forbiddenPattern = '/\b(COPY\b.*\bPROGRAM|ALTER\s+ROLE|CREATE\s+ROLE|DROP\s+DATABASE|CREATE\s+EXTENSION|pg_read_file|pg_ls_dir|lo_import|lo_export|INTO\s+OUTFILE|LOAD_FILE)\b/is';
+            if (preg_match($forbiddenPattern, $sql)) {
+                return back()->with('error', 'El archivo SQL contiene instrucciones no permitidas por seguridad.');
+            }
+
+            DB::transaction(function () use ($sql) {
+                DB::unprepared($sql);
+            });
+
+            \App\Services\ActivityLogger::log('restauracion_sql', 'El SuperAdmin ejecutó una restauración SQL.');
 
             return back()->with('success', '¡Base de datos restaurada y reemplazada correctamente!');
         } catch (\Exception $e) {
-            return back()->with('error', 'Error crítico al restaurar la base de datos: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Error crítico al restaurar SQL: ' . $e->getMessage());
+            return back()->with('error', 'Error crítico al restaurar la base de datos. Revisa los logs del servidor.');
         }
     }
 }

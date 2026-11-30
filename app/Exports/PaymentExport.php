@@ -29,9 +29,11 @@ class PaymentExport implements FromCollection, WithHeadings, WithMapping, WithSt
         return ['ID', 'Atleta', 'CI Atleta', 'Concepto', 'Descripción', 'Mes', 'Monto (Bs.)', 'Método Pago', 'Estado', 'Cobrado Por', 'Fecha'];
     }
 
+    use \App\Exports\Concerns\SanitizesSpreadsheetCells;
+
     public function map($p): array
     {
-        return [
+        return $this->sanitizeRow([
             $p->id,
             trim($p->athlete->nombre . ' ' . $p->athlete->apellido_paterno),
             $p->athlete->ci,
@@ -43,7 +45,7 @@ class PaymentExport implements FromCollection, WithHeadings, WithMapping, WithSt
             $p->estado_pago,
             trim(($p->cobrador->name ?? '') . ' ' . ($p->cobrador->apellido_paterno ?? '')),
             $p->created_at->format('d/m/Y H:i'),
-        ];
+        ]);
     }
 
     public function columnWidths(): array

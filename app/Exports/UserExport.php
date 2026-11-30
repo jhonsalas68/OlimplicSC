@@ -27,9 +27,11 @@ class UserExport implements FromCollection, WithHeadings, WithMapping, WithStyle
         return ['ID', 'Nombres', 'Ape. Paterno', 'Ape. Materno', 'Username', 'Email', 'CI', 'Rol', 'Categoría', 'Activo', 'Creado'];
     }
 
+    use \App\Exports\Concerns\SanitizesSpreadsheetCells;
+
     public function map($u): array
     {
-        return [
+        return $this->sanitizeRow([
             $u->id,
             $u->name,
             $u->apellido_paterno,
@@ -41,7 +43,7 @@ class UserExport implements FromCollection, WithHeadings, WithMapping, WithStyle
             $u->category->nombre ?? '—',
             $u->is_active ? 'SÍ' : 'NO',
             $u->created_at->format('d/m/Y'),
-        ];
+        ]);
     }
 
     public function columnWidths(): array

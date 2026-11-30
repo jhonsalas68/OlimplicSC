@@ -136,7 +136,7 @@ class AthleteController extends Controller
             'nombre'                  => 'required|string|max:255',
             'apellido_paterno'        => 'required|string|max:255',
             'apellido_materno'        => 'nullable|string|max:255',
-            'ci'                      => 'required|string|max:20',
+            'ci'                      => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9-]+$/'],
             'telefono'                => 'nullable|string|max:20',
             'fecha_nacimiento'        => 'required|date',
             'genero'                  => 'nullable|in:Masculino,Femenino',
@@ -175,36 +175,24 @@ class AthleteController extends Controller
             $ci = $request->ci;
             $folder = "athletes/{$ci}";
 
-            // Subida de foto de perfil
+            // Subida de foto de perfil (1200px, calidad 85)
             if ($request->hasFile('foto')) {
-                $file = $request->file('foto');
-                $filename = "perfil_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                $validated['foto'] = Storage::disk('r2')->url($path);
+                $validated['foto'] = $this->uploadOptimizedImage($request->file('foto'), $folder, 'perfil', 1200, 85);
             }
 
-            // Subida de foto de formulario
+            // Subida de foto de formulario (1600px, calidad 88 para máxima nitidez de texto)
             if ($request->hasFile('foto_formulario')) {
-                $file = $request->file('foto_formulario');
-                $filename = "formulario_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                $validated['foto_formulario'] = Storage::disk('r2')->url($path);
+                $validated['foto_formulario'] = $this->uploadOptimizedImage($request->file('foto_formulario'), $folder, 'formulario', 1600, 88);
             }
 
-            // Subida de CI Anverso
+            // Subida de CI Anverso (1600px, calidad 88)
             if ($request->hasFile('ci_anverso')) {
-                $file = $request->file('ci_anverso');
-                $filename = "ci_anverso_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                $validated['ci_anverso'] = Storage::disk('r2')->url($path);
+                $validated['ci_anverso'] = $this->uploadOptimizedImage($request->file('ci_anverso'), $folder, 'ci_anverso', 1600, 88);
             }
 
-            // Subida de CI Reverso
+            // Subida de CI Reverso (1600px, calidad 88)
             if ($request->hasFile('ci_reverso')) {
-                $file = $request->file('ci_reverso');
-                $filename = "ci_reverso_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                $validated['ci_reverso'] = Storage::disk('r2')->url($path);
+                $validated['ci_reverso'] = $this->uploadOptimizedImage($request->file('ci_reverso'), $folder, 'ci_reverso', 1600, 88);
             }
 
             $validated['tiene_carnet_atleta'] = $request->has('tiene_carnet_atleta');
@@ -212,16 +200,10 @@ class AthleteController extends Controller
             // Subida de Carnet de Atleta (solo si tiene_carnet_atleta es verdadero)
             if ($validated['tiene_carnet_atleta']) {
                 if ($request->hasFile('carnet_atleta_anverso')) {
-                    $file = $request->file('carnet_atleta_anverso');
-                    $filename = "carnet_atleta_anverso_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                    $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                    $validated['carnet_atleta_anverso'] = Storage::disk('r2')->url($path);
+                    $validated['carnet_atleta_anverso'] = $this->uploadOptimizedImage($request->file('carnet_atleta_anverso'), $folder, 'carnet_atleta_anverso', 1600, 88);
                 }
                 if ($request->hasFile('carnet_atleta_reverso')) {
-                    $file = $request->file('carnet_atleta_reverso');
-                    $filename = "carnet_atleta_reverso_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                    $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                    $validated['carnet_atleta_reverso'] = Storage::disk('r2')->url($path);
+                    $validated['carnet_atleta_reverso'] = $this->uploadOptimizedImage($request->file('carnet_atleta_reverso'), $folder, 'carnet_atleta_reverso', 1600, 88);
                 }
             } else {
                 $validated['carnet_atleta_anverso'] = null;
@@ -270,7 +252,7 @@ class AthleteController extends Controller
             'nombre'                  => 'required|string|max:255',
             'apellido_paterno'        => 'required|string|max:255',
             'apellido_materno'        => 'nullable|string|max:255',
-            'ci'                      => 'required|string|max:20',
+            'ci'                      => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9-]+$/'],
             'telefono'                => 'nullable|string|max:20',
             'fecha_nacimiento'        => 'required|date',
             'genero'                  => 'nullable|in:Masculino,Femenino',
@@ -309,8 +291,8 @@ class AthleteController extends Controller
             $ci = $request->ci;
             $folder = "athletes/{$ci}";
 
-            // 1. Manejo del cambio de C.I. (mover carpeta en R2 si cambia)
-            if ($request->ci !== $athlete->ci) {
+            // 1. Manejo del cambio de C.I. (mover carpeta en R2 si cambia y ambos CI son seguros)
+            if ($validated['ci'] !== $athlete->ci && preg_match('/^[A-Za-z0-9-]+$/', (string) $athlete->ci)) {
                 $oldCi = $athlete->ci;
                 $oldFolder = "athletes/{$oldCi}";
                 
@@ -344,10 +326,7 @@ class AthleteController extends Controller
                 if ($athlete->foto) {
                     $this->deleteFile($athlete->foto);
                 }
-                $file = $request->file('foto');
-                $filename = "perfil_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                $validated['foto'] = Storage::disk('r2')->url($path);
+                $validated['foto'] = $this->uploadOptimizedImage($request->file('foto'), $folder, 'perfil', 1200, 85);
             }
 
             // Subida y reemplazo de foto del formulario
@@ -355,10 +334,7 @@ class AthleteController extends Controller
                 if ($athlete->foto_formulario) {
                     $this->deleteFile($athlete->foto_formulario);
                 }
-                $file = $request->file('foto_formulario');
-                $filename = "formulario_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                $validated['foto_formulario'] = Storage::disk('r2')->url($path);
+                $validated['foto_formulario'] = $this->uploadOptimizedImage($request->file('foto_formulario'), $folder, 'formulario', 1600, 88);
             }
 
             // 3. Subida y reemplazo de CI Anverso
@@ -366,10 +342,7 @@ class AthleteController extends Controller
                 if ($athlete->ci_anverso) {
                     $this->deleteFile($athlete->ci_anverso);
                 }
-                $file = $request->file('ci_anverso');
-                $filename = "ci_anverso_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                $validated['ci_anverso'] = Storage::disk('r2')->url($path);
+                $validated['ci_anverso'] = $this->uploadOptimizedImage($request->file('ci_anverso'), $folder, 'ci_anverso', 1600, 88);
             }
 
             // 4. Subida y reemplazo de CI Reverso
@@ -377,10 +350,7 @@ class AthleteController extends Controller
                 if ($athlete->ci_reverso) {
                     $this->deleteFile($athlete->ci_reverso);
                 }
-                $file = $request->file('ci_reverso');
-                $filename = "ci_reverso_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                $validated['ci_reverso'] = Storage::disk('r2')->url($path);
+                $validated['ci_reverso'] = $this->uploadOptimizedImage($request->file('ci_reverso'), $folder, 'ci_reverso', 1600, 88);
             }
 
             $validated['tiene_carnet_atleta'] = $request->has('tiene_carnet_atleta');
@@ -391,19 +361,13 @@ class AthleteController extends Controller
                     if ($athlete->carnet_atleta_anverso) {
                         $this->deleteFile($athlete->carnet_atleta_anverso);
                     }
-                    $file = $request->file('carnet_atleta_anverso');
-                    $filename = "carnet_atleta_anverso_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                    $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                    $validated['carnet_atleta_anverso'] = Storage::disk('r2')->url($path);
+                    $validated['carnet_atleta_anverso'] = $this->uploadOptimizedImage($request->file('carnet_atleta_anverso'), $folder, 'carnet_atleta_anverso', 1600, 88);
                 }
                 if ($request->hasFile('carnet_atleta_reverso')) {
                     if ($athlete->carnet_atleta_reverso) {
                         $this->deleteFile($athlete->carnet_atleta_reverso);
                     }
-                    $file = $request->file('carnet_atleta_reverso');
-                    $filename = "carnet_atleta_reverso_" . uniqid() . '.' . $file->getClientOriginalExtension();
-                    $path = Storage::disk('r2')->putFileAs($folder, $file, $filename);
-                    $validated['carnet_atleta_reverso'] = Storage::disk('r2')->url($path);
+                    $validated['carnet_atleta_reverso'] = $this->uploadOptimizedImage($request->file('carnet_atleta_reverso'), $folder, 'carnet_atleta_reverso', 1600, 88);
                 }
             } else {
                 // Si ya no tiene carnet de atleta, eliminar las fotos existentes de R2 y BD

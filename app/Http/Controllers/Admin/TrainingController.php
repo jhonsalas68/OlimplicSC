@@ -36,6 +36,28 @@ class TrainingController extends Controller
         return view('admin.trainings.create', compact('categories'));
     }
 
+    private function authorizeCategoryAccess(int $categoryId): void
+    {
+        $user = auth()->user();
+        if ($user->hasAnyRole(['Admin', 'SuperAdmin'])) {
+            return;
+        }
+        if (!$user->hasRole('Coach') || !$user->categories()->where('categories.id', $categoryId)->exists()) {
+            abort(403, 'No tienes permiso para gestionar planificaciones en esta categoría.');
+        }
+    }
+
+    private function authorizeTrainingOwner(Training $training): void
+    {
+        $user = auth()->user();
+        if ($user->hasAnyRole(['Admin', 'SuperAdmin'])) {
+            return;
+        }
+        if (!$user->hasRole('Coach') || (int) $training->coach_id !== (int) $user->id) {
+            abort(403, 'No tienes permiso para modificar o eliminar esta planificación.');
+        }
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -43,6 +65,8 @@ class TrainingController extends Controller
             'fecha' => 'required|date',
             'pdf' => 'nullable|file|mimes:pdf|max:5120',
         ]);
+
+        $this->authorizeCategoryAccess((int) $validated['category_id']);
 
         $data = [
             'category_id' => $validated['category_id'],
@@ -75,23 +99,28 @@ class TrainingController extends Controller
             return redirect()->route($route)->with('success', 'Planificación registrada correctamente.');
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Error en TrainingController@store: ' . $e->getMessage());
-            return redirect()->back()->withInput()->with('error', 'Error al registrar planificación: ' . $e->getMessage());
+            return redirect()->back()->withInput()->with('error', 'No se pudo registrar la planificación. Intenta nuevamente.');
         }
     }
 
     public function edit(Training $training)
     {
+        $this->authorizeTrainingOwner($training);
         $categories = Category::all();
         return view('admin.trainings.edit', compact('training', 'categories'));
     }
 
     public function update(Request $request, Training $training)
     {
+        $this->authorizeTrainingOwner($training);
+
         $validated = $request->validate([
             'category_id' => 'required|exists:categories,id',
             'fecha' => 'required|date',
             'pdf' => 'nullable|file|mimes:pdf|max:5120',
         ]);
+
+        $this->authorizeCategoryAccess((int) $validated['category_id']);
 
         $data = [
             'category_id' => $validated['category_id'],
@@ -122,6 +151,8 @@ class TrainingController extends Controller
 
     public function destroy(Training $training)
     {
+        $this->authorizeTrainingOwner($training);
+
         if ($training->file_path_pdf) {
             $this->deleteFile($training->file_path_pdf);
         }

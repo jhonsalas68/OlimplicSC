@@ -15,31 +15,43 @@ Route::get('/welcome', function () {
 
 // Compatibility Redirect
 Route::get('/dashboard', function () {
+    $user = auth()->user();
+    if ($user && $user->hasRole('Coach')) {
+        return redirect()->route('coach.dashboard');
+    }
     return redirect()->route('admin.dashboard');
-})->middleware('auth');
+})->middleware(['auth', 'active']);
 
 // Authentication Routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [LoginController::class, 'login']);
+    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:15,1');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Admin Protected Routes
-Route::middleware(['auth', 'prevent-back-history'])->prefix('admin')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
-    
+Route::middleware(['auth', 'active', 'prevent-back-history'])->prefix('admin')->group(function () {
     // Profile Management
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
 
+    // Module Notificaciones (AJAX)
+    Route::get('/notifications', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{id}/read', [\App\Http\Controllers\Admin\NotificationController::class, 'read'])->name('notifications.read');
+    Route::post('/notifications/{id}/dismiss', [\App\Http\Controllers\Admin\NotificationController::class, 'dismiss'])->name('notifications.dismiss');
+
     // Rutas protegidas solo para Admin/SuperAdmin
     Route::middleware(['role:Admin|SuperAdmin'])->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
+
         // Module Usuarios
         Route::resource('users', \App\Http\Controllers\Admin\UserController::class);
 
-        // Module Pagos (Gestión)
+        // Module Pagos (Gestión e Historial Financiero)
+        Route::get('/payments', [\App\Http\Controllers\Admin\PaymentController::class, 'index'])->name('payments.index');
+        Route::get('/payments/export/pdf',   [\App\Http\Controllers\Admin\PaymentController::class, 'exportPdf'])->name('payments.export.pdf');
+        Route::get('/payments/export/excel', [\App\Http\Controllers\Admin\PaymentController::class, 'exportExcel'])->name('payments.export.excel');
         Route::resource('payments', \App\Http\Controllers\Admin\PaymentController::class)->only(['destroy']);
 
         // Module Reportes
@@ -62,28 +74,20 @@ Route::middleware(['auth', 'prevent-back-history'])->prefix('admin')->group(func
         Route::resource('athletes', \App\Http\Controllers\Admin\AthleteController::class)->except(['index', 'show']);
     });
 
-    // Rutas accesibles por todos (incluyendo Coach para visualización)
-    Route::get('/athletes', [\App\Http\Controllers\Admin\AthleteController::class, 'index'])->name('athletes.index');
-    Route::get('/athletes/{athlete}', [\App\Http\Controllers\Admin\AthleteController::class, 'show'])->name('athletes.show');
-    Route::post('/athletes/export/selected', [\App\Http\Controllers\Admin\AthleteController::class, 'exportSelected'])->name('athletes.export.selected');
+    // Rutas accesibles para Coach, Admin y SuperAdmin
+    Route::middleware(['role:Coach|Admin|SuperAdmin'])->group(function () {
+        Route::get('/athletes', [\App\Http\Controllers\Admin\AthleteController::class, 'index'])->name('athletes.index');
+        Route::get('/athletes/{athlete}', [\App\Http\Controllers\Admin\AthleteController::class, 'show'])->name('athletes.show');
+        Route::post('/athletes/export/selected', [\App\Http\Controllers\Admin\AthleteController::class, 'exportSelected'])->name('athletes.export.selected');
 
-    // Module Historial de Pagos (Solo lectura para Coach)
-    Route::get('/payments', [\App\Http\Controllers\Admin\PaymentController::class, 'index'])->name('payments.index');
-    Route::get('/payments/export/pdf',   [\App\Http\Controllers\Admin\PaymentController::class, 'exportPdf'])->name('payments.export.pdf');
-    Route::get('/payments/export/excel', [\App\Http\Controllers\Admin\PaymentController::class, 'exportExcel'])->name('payments.export.excel');
+        // Module Planificaciones (Trainings)
+        Route::resource('trainings', \App\Http\Controllers\Admin\TrainingController::class);
 
-    // Module Planificaciones (Trainings)
-    Route::resource('trainings', \App\Http\Controllers\Admin\TrainingController::class);
-
-    // Module Notificaciones (AJAX)
-    Route::get('/notifications', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/{id}/read', [\App\Http\Controllers\Admin\NotificationController::class, 'read'])->name('notifications.read');
-    Route::post('/notifications/{id}/dismiss', [\App\Http\Controllers\Admin\NotificationController::class, 'dismiss'])->name('notifications.dismiss');
-
-    // Module Coach
-    Route::get('/coach/dashboard', [\App\Http\Controllers\Admin\CoachController::class, 'dashboard'])->name('coach.dashboard');
-    Route::get('/coach/atletas', [\App\Http\Controllers\Admin\CoachController::class, 'atletas'])->name('coach.atletas');
-    Route::get('/coach/planificaciones', [\App\Http\Controllers\Admin\CoachController::class, 'planificaciones'])->name('coach.planificaciones');
+        // Module Coach
+        Route::get('/coach/dashboard', [\App\Http\Controllers\Admin\CoachController::class, 'dashboard'])->name('coach.dashboard');
+        Route::get('/coach/atletas', [\App\Http\Controllers\Admin\CoachController::class, 'atletas'])->name('coach.atletas');
+        Route::get('/coach/planificaciones', [\App\Http\Controllers\Admin\CoachController::class, 'planificaciones'])->name('coach.planificaciones');
+    });
 
     // Module SuperAdmin
     Route::middleware(['role:SuperAdmin'])->prefix('superadmin')->group(function () {
@@ -95,7 +99,7 @@ Route::middleware(['auth', 'prevent-back-history'])->prefix('admin')->group(func
         Route::get('/export/usuarios/excel', [\App\Http\Controllers\Admin\SuperAdminController::class, 'exportUsuariosExcel'])->name('superadmin.export.usuarios.excel');
         Route::post('/import/atletas',       [\App\Http\Controllers\Admin\SuperAdminController::class, 'importAtletas'])->name('superadmin.import.atletas');
         Route::get('/backup/sql',            [\App\Http\Controllers\Admin\SuperAdminController::class, 'backup'])->name('superadmin.backup.sql');
-        Route::get('/backup/email',          [\App\Http\Controllers\Admin\SuperAdminController::class, 'backupToEmail'])->name('superadmin.backup.email');
+        Route::post('/backup/email',         [\App\Http\Controllers\Admin\SuperAdminController::class, 'backupToEmail'])->name('superadmin.backup.email');
         Route::get('/backup/excel',          [\App\Http\Controllers\Admin\SuperAdminController::class, 'backupExcel'])->name('superadmin.backup.excel');
         Route::post('/restore/sql',          [\App\Http\Controllers\Admin\SuperAdminController::class, 'restore'])->name('superadmin.restore.sql');
         
@@ -104,6 +108,8 @@ Route::middleware(['auth', 'prevent-back-history'])->prefix('admin')->group(func
     });
 });
 
-// Public Routes for Receipts (External Access)
-Route::get('/nota-publica/{external_id}', [\App\Http\Controllers\Admin\CobrosController::class, 'notaPublica'])->name('cobros.nota_publica');
-Route::get('/nota-pdf/{external_id}', [\App\Http\Controllers\Admin\CobrosController::class, 'downloadPublicPdf'])->name('cobros.download_pdf');
+// Public Routes for Receipts (External Access - UUID only, rate limited)
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/nota-publica/{external_id}', [\App\Http\Controllers\Admin\CobrosController::class, 'notaPublica'])->name('cobros.nota_publica');
+    Route::get('/nota-pdf/{external_id}', [\App\Http\Controllers\Admin\CobrosController::class, 'downloadPublicPdf'])->name('cobros.download_pdf');
+});

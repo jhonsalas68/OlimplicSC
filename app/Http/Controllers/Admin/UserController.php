@@ -83,14 +83,12 @@ class UserController extends Controller
 
         $avatarUrl = null;
         if ($request->hasFile('avatar')) {
-            $path = Storage::disk('r2')->putFile('avatars', $request->file('avatar'));
-            $avatarUrl = Storage::disk('r2')->url($path);
+            $avatarUrl = $this->uploadOptimizedImage($request->file('avatar'), 'avatars', 'avatar', 1200, 85);
         }
 
         $fotoCarnetUrl = null;
         if ($request->hasFile('foto_carnet')) {
-            $path = Storage::disk('r2')->putFile('user_cis', $request->file('foto_carnet'));
-            $fotoCarnetUrl = Storage::disk('r2')->url($path);
+            $fotoCarnetUrl = $this->uploadOptimizedImage($request->file('foto_carnet'), 'user_cis', 'carnet', 1600, 88);
         }
 
         $user = User::create([
@@ -130,6 +128,9 @@ class UserController extends Controller
         if ($user->hasRole('SuperAdmin')) {
             return back()->with('error', 'La cuenta de SuperAdmin es intocable y no puede ser editada.');
         }
+        if ($user->hasRole('Admin') && !auth()->user()->hasRole('SuperAdmin') && $user->id !== auth()->id()) {
+            return back()->with('error', 'Solo un SuperAdmin puede editar otras cuentas de Administrador.');
+        }
 
         $user->load(['roles', 'categories']); // Aseguramos carga de relaciones
         $roles = Role::whereNotIn('name', ['SuperAdmin', 'Student'])->get();
@@ -141,6 +142,9 @@ class UserController extends Controller
     {
         if ($user->hasRole('SuperAdmin')) {
             return back()->with('error', 'La cuenta de SuperAdmin es intocable y no puede ser editada.');
+        }
+        if ($user->hasRole('Admin') && !auth()->user()->hasRole('SuperAdmin') && $user->id !== auth()->id()) {
+            return back()->with('error', 'Solo un SuperAdmin puede modificar otras cuentas de Administrador.');
         }
 
         $validated = $request->validate([
@@ -158,13 +162,18 @@ class UserController extends Controller
             'foto_carnet'      => 'nullable|image|max:5120',
         ]);
 
+        $wasActive = (bool) $user->is_active;
+        $newIsActive = $request->has('is_active');
+        $roleChanged = !$user->hasRole($validated['role']);
+        $passwordChanged = $request->filled('password');
+
         $userData = [
             'name'             => $validated['name'],
             'apellido_paterno' => $validated['apellido_paterno'],
             'apellido_materno' => $validated['apellido_materno'],
             'email'            => $validated['email'],
             'ci'               => $validated['ci'],
-            'is_active'        => $request->has('is_active'),
+            'is_active'        => $newIsActive,
             'category_id'      => $validated['category_ids'][0] ?? null,
             'telefono'         => $validated['telefono'] ?? null,
         ];
@@ -173,28 +182,38 @@ class UserController extends Controller
             if ($user->avatar) {
                 $this->deleteFile($user->avatar);
             }
-            $path = Storage::disk('r2')->putFile('avatars', $request->file('avatar'));
-            $userData['avatar'] = Storage::disk('r2')->url($path);
+            $userData['avatar'] = $this->uploadOptimizedImage($request->file('avatar'), 'avatars', 'avatar', 1200, 85);
         }
 
         if ($request->hasFile('foto_carnet')) {
             if ($user->foto_carnet) {
                 $this->deleteFile($user->foto_carnet);
             }
-            $path = Storage::disk('r2')->putFile('user_cis', $request->file('foto_carnet'));
-            $userData['foto_carnet'] = Storage::disk('r2')->url($path);
+            $userData['foto_carnet'] = $this->uploadOptimizedImage($request->file('foto_carnet'), 'user_cis', 'carnet', 1600, 88);
         }
 
-        if ($request->filled('password')) {
+        if ($passwordChanged) {
             $userData['password'] = Hash::make($validated['password']);
         }
 
         $user->update($userData);
         $user->syncRoles([$validated['role']]);
+
+        // Revocar sesiones activas y remember_token si se desactiva, cambia contraseña o cambia rol
+        if (($wasActive && !$newIsActive) || $passwordChanged || $roleChanged) {
+            $user->forceFill(['remember_token' => null])->save();
+            if (config('session.driver') === 'database') {
+                \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $user->id)
+                    ->delete();
+            }
+        }
         
-        // Sincronizar las categorías si es coach
-        if ($request->filled('category_ids') && $request->role === 'Coach') {
-            $user->categories()->sync($validated['category_ids']);
+        // Sincronizar o limpiar las categorías según el rol
+        if ($validated['role'] === 'Coach') {
+            $user->categories()->sync($validated['category_ids'] ?? []);
+        } else {
+            $user->categories()->detach();
         }
 
         \App\Services\ActivityLogger::log(
@@ -211,6 +230,9 @@ class UserController extends Controller
     {
         if ($user->hasRole('SuperAdmin')) {
             return back()->with('error', 'La cuenta de SuperAdmin es intocable y no puede ser eliminada.');
+        }
+        if ($user->hasRole('Admin') && !auth()->user()->hasRole('SuperAdmin')) {
+            return back()->with('error', 'Solo un SuperAdmin puede eliminar cuentas de Administrador.');
         }
         if ($user->id === auth()->id()) {
             return back()->with('error', 'No puedes eliminarte a ti mismo.');

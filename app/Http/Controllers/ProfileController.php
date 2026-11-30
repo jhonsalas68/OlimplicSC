@@ -36,14 +36,7 @@ class ProfileController extends Controller
             if ($user->avatar) {
                 $this->deleteFile($user->avatar);
             }
-            // 1. Sube el archivo a Cloudflare R2
-            $path = Storage::disk('r2')->putFile('avatars', $request->file('avatar'));
-            
-            // 2. Obtiene el link público
-            $url = Storage::disk('r2')->url($path);
-
-            // 3. Lo guarda en tu base de datos
-            $user->avatar = $url;
+            $user->avatar = $this->uploadOptimizedImage($request->file('avatar'), 'avatars', 'avatar', 1200, 85);
         }
 
         $user->save();

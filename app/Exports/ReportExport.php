@@ -57,9 +57,11 @@ class ReportExport implements FromCollection, WithHeadings, WithMapping, WithSty
         ];
     }
 
+    use \App\Exports\Concerns\SanitizesSpreadsheetCells;
+
     public function map($pago): array
     {
-        return [
+        return $this->sanitizeRow([
             $pago->id,
             $pago->created_at->format('Y-m-d H:i:s'),
             $pago->athlete->nombre . ' ' . $pago->athlete->apellido_paterno . ' ' . $pago->athlete->apellido_materno,
@@ -70,7 +72,7 @@ class ReportExport implements FromCollection, WithHeadings, WithMapping, WithSty
             $pago->descripcion ?? '-',
             ucfirst($pago->metodo_pago),
             $pago->monto,
-        ];
+        ]);
     }
 
     public function columnWidths(): array

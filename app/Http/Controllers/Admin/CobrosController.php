@@ -90,8 +90,8 @@ class CobrosController extends Controller
         $validated = $request->validate([
             'athlete_id'      => 'required|exists:athletes,id',
             'metodo_pago'     => 'required|in:efectivo,qr',
-            'whatsapp_number' => 'nullable|string|max:20',
-            'items_json'      => 'required|string',
+            'whatsapp_number' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]{7,20}$/'],
+            'items_json'      => 'required|string|max:65535',
         ]);
 
         $items = json_decode($validated['items_json'], true);
@@ -99,49 +99,72 @@ class CobrosController extends Controller
             return redirect()->back()->withInput()->with('error', 'Debes agregar al menos un ítem al cobro.');
         }
 
+        $itemsValidator = \Illuminate\Support\Facades\Validator::make(['items' => $items], [
+            'items'                       => 'required|array|min:1|max:50',
+            'items.*.concepto'            => 'required|string|in:mensualidad,articulo_deportivo,inscripcion,uniforme,otro',
+            'items.*.mes_correspondiente' => 'nullable|date_format:Y-m',
+            'items.*.descripcion'         => 'nullable|string|max:255',
+            'items.*.monto'               => 'required|numeric|gt:0|max:100000',
+        ]);
+
+        if ($itemsValidator->fails()) {
+            return redirect()->back()->withInput()->withErrors($itemsValidator)->with('error', 'Uno o más ítems del cobro tienen datos inválidos.');
+        }
+
+        $validatedItems = $itemsValidator->validated()['items'];
         $atleta = Athlete::findOrFail($validated['athlete_id']);
         $paymentGroupId = (string) \Illuminate\Support\Str::uuid();
         $totalMonto = 0;
         $primerPayment = null;
 
-        foreach ($items as $item) {
-            $monto = (float) ($item['monto'] ?? 0);
-            if ($monto <= 0) continue;
+        \Illuminate\Support\Facades\DB::transaction(function () use (
+            $validatedItems, $atleta, $validated, $paymentGroupId, &$totalMonto, &$primerPayment
+        ) {
+            $maxFechaExpiracion = ($atleta->habilitado_booleano && $atleta->fecha_vencimiento_habilitacion)
+                ? \Carbon\Carbon::parse($atleta->fecha_vencimiento_habilitacion)->format('Y-m-d')
+                : null;
+            $huboMensualidad = false;
 
-            $payment = Payment::create([
-                'athlete_id'          => $atleta->id,
-                'concepto'            => $item['concepto'],
-                'mes_correspondiente' => $item['mes_correspondiente'] ?? now()->format('Y-m'),
-                'descripcion'         => $item['descripcion'] ?? null,
-                'monto'               => $monto,
-                'metodo_pago'         => $validated['metodo_pago'],
-                'whatsapp_number'     => $validated['whatsapp_number'] ?? null,
-                'estado_pago'         => 'pagado',
-                'cobrado_por'         => Auth::id(),
-                'payment_group_id'    => $paymentGroupId,
-            ]);
+            foreach ($validatedItems as $item) {
+                $monto = (float) $item['monto'];
+                $mes = $item['mes_correspondiente'] ?? now()->format('Y-m');
 
-            if (!$primerPayment) {
-                $primerPayment = $payment;
-            }
+                $payment = Payment::create([
+                    'athlete_id'          => $atleta->id,
+                    'concepto'            => $item['concepto'],
+                    'mes_correspondiente' => $mes,
+                    'descripcion'         => $item['descripcion'] ?? null,
+                    'monto'               => $monto,
+                    'metodo_pago'         => $validated['metodo_pago'],
+                    'whatsapp_number'     => isset($validated['whatsapp_number']) ? preg_replace('/\D+/', '', $validated['whatsapp_number']) : null,
+                    'estado_pago'         => 'pagado',
+                    'cobrado_por'         => Auth::id(),
+                    'payment_group_id'    => $paymentGroupId,
+                ]);
 
-            $totalMonto += $monto;
+                if (!$primerPayment) {
+                    $primerPayment = $payment;
+                }
 
-            // Si es una mensualidad, actualizamos automáticamente las fechas de habilitación del atleta
-            if ($item['concepto'] === 'mensualidad') {
-                $mesCorrespondiente = $item['mes_correspondiente'] ?? now()->format('Y-m');
-                try {
-                    $fechaExpiracion = \Carbon\Carbon::createFromFormat('Y-m', substr($mesCorrespondiente, 0, 7))->endOfMonth()->format('Y-m-d');
-                    $atleta->update([
-                        'habilitado_booleano' => true,
-                        'fecha_pago_habilitacion' => now()->format('Y-m-d'),
-                        'fecha_vencimiento_habilitacion' => $fechaExpiracion,
-                    ]);
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::error("Error al calcular fecha de vencimiento de habilitación en venta múltiple: " . $e->getMessage());
+                $totalMonto += $monto;
+
+                if ($item['concepto'] === 'mensualidad') {
+                    $huboMensualidad = true;
+                    $fechaExpiracion = \Carbon\Carbon::createFromFormat('Y-m', $mes)->endOfMonth()->format('Y-m-d');
+                    if (!$maxFechaExpiracion || $fechaExpiracion > $maxFechaExpiracion) {
+                        $maxFechaExpiracion = $fechaExpiracion;
+                    }
                 }
             }
-        }
+
+            if ($huboMensualidad && $maxFechaExpiracion) {
+                $atleta->update([
+                    'habilitado_booleano' => true,
+                    'fecha_pago_habilitacion' => now()->format('Y-m-d'),
+                    'fecha_vencimiento_habilitacion' => $maxFechaExpiracion,
+                ]);
+            }
+        });
 
         if (!$primerPayment) {
             return redirect()->back()->withInput()->with('error', 'Error al procesar los ítems del cobro.');
@@ -163,10 +186,10 @@ class CobrosController extends Controller
         $payments = Payment::where('payment_group_id', $id)->get();
 
         if ($payments->isEmpty()) {
-            // Retrocompatibilidad: buscar por ID o external_id
-            $payment = Payment::where('id', $id)
-                ->orWhere('external_id', $id)
-                ->firstOrFail();
+            // Retrocompatibilidad interna autenticada: buscar por ID o external_id
+            $payment = \Illuminate\Support\Str::isUuid((string) $id)
+                ? Payment::where('external_id', $id)->firstOrFail()
+                : Payment::where('id', (int) $id)->firstOrFail();
             $payments = collect([$payment]);
         }
 
@@ -174,17 +197,19 @@ class CobrosController extends Controller
         return view('admin.cobros.nota', compact('payments'));
     }
 
-    /** Nota de venta pública (sin auth) */
+    /** Nota de venta pública (sin auth — solo UUID) */
     public function notaPublica($id)
     {
+        if (!\Illuminate\Support\Str::isUuid((string) $id)) {
+            abort(404);
+        }
+
         $payments = Payment::where('payment_group_id', $id)
             ->orWhere('external_id', $id)
             ->get();
 
         if ($payments->isEmpty()) {
-            // Retrocompatibilidad por ID primario
-            $payment = Payment::where('id', $id)->firstOrFail();
-            $payments = collect([$payment]);
+            abort(404);
         }
 
         $payments->load('athlete.category', 'cobrador');
@@ -193,16 +218,19 @@ class CobrosController extends Controller
         return view('admin.cobros.nota', compact('payments', 'esPublico'));
     }
 
-    /** Descargar PDF público */
+    /** Descargar PDF público (sin auth — solo UUID) */
     public function downloadPublicPdf($id)
     {
+        if (!\Illuminate\Support\Str::isUuid((string) $id)) {
+            abort(404);
+        }
+
         $payments = Payment::where('payment_group_id', $id)
             ->orWhere('external_id', $id)
             ->get();
 
         if ($payments->isEmpty()) {
-            $payment = Payment::where('id', $id)->firstOrFail();
-            $payments = collect([$payment]);
+            abort(404);
         }
 
         $payments->load('athlete.category', 'cobrador');
@@ -210,7 +238,8 @@ class CobrosController extends Controller
         $esPublico = true;
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.cobros.pdf_nota', compact('payments', 'esPublico'))
                   ->setPaper('letter', 'portrait');
-                  
-        return $pdf->download('nota_venta_' . $id . '.pdf');
+
+        $safeId = preg_replace('/[^a-f0-9-]/i', '', (string) ($payments->first()->payment_group_id ?? $payments->first()->external_id));
+        return $pdf->download('nota_venta_' . $safeId . '.pdf');
     }
 }

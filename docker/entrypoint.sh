@@ -1,9 +1,13 @@
 #!/bin/sh
 set -e
 
-# Asegurar que exista APP_KEY si no está definida para evitar Error 500
+# Asegurar que exista APP_KEY (fallar en producción si falta)
 if [ -z "$APP_KEY" ]; then
-  echo "ADVERTENCIA: APP_KEY no está configurada en las variables de entorno. Generando clave..."
+  if [ "$APP_ENV" = "production" ]; then
+    echo "ERROR: APP_KEY debe estar configurada en producción." >&2
+    exit 1
+  fi
+  echo "ADVERTENCIA: APP_KEY no está configurada. Generando clave para entorno no productivo..."
   php artisan key:generate --force
 fi
 

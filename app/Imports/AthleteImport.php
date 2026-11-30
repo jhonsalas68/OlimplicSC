@@ -16,18 +16,17 @@ class AthleteImport implements OnEachRow, WithHeadingRow
         // Convertimos todo a minúsculas para que sea fácil de buscar
         $data = array_change_key_case($row->toArray(), CASE_LOWER);
         
-        // Buscamos la categoría de forma flexible
-        $catName = trim($data['categoria'] ?? $data['categoría'] ?? $data['category'] ?? '');
-        $category = $catName ? Category::where('nombre', 'like', $catName)->first() : null;
+        // Buscamos la categoría de forma exacta (insensible a mayúsculas, sin wildcards LIKE)
+        $catName = trim((string) ($data['categoria'] ?? $data['categoría'] ?? $data['category'] ?? ''));
+        $category = $catName !== '' ? Category::whereRaw('LOWER(nombre) = ?', [mb_strtolower($catName)])->first() : null;
 
         // Buscamos la fecha de nacimiento
         $fechaRaw = $data['fecha_de_nacimiento'] ?? $data['fecha_nacimiento'] ?? $data['nacimiento'] ?? null;
         try {
             if ($fechaRaw) {
-                // Si viene de Excel como objeto de fecha o string d/m/Y
-                $fecha = is_numeric($fechaRaw) 
+                $fecha = is_numeric($fechaRaw)
                     ? \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($fechaRaw)
-                    : Carbon::createFromFormat('d/m/Y', $fechaRaw);
+                    : Carbon::createFromFormat('d/m/Y', trim((string) $fechaRaw));
             } else {
                 $fecha = null;
             }
@@ -35,47 +34,62 @@ class AthleteImport implements OnEachRow, WithHeadingRow
             $fecha = null;
         }
 
-        // Buscamos los nombres y el CI
-        $nombres = $data['nombres'] ?? $data['nombre'] ?? '';
-        
-        // El slug de "C.I." suele ser "ci" o "c_i"
-        $ci = $data['ci'] ?? $data['c_i'] ?? $data['cedula'] ?? $data['ci_atleta'] ?? null;
+        // Validación estricta de CI (solo alfanumérico y guiones, sin '/' ni '..')
+        $ciRaw = trim((string) ($data['ci'] ?? $data['c_i'] ?? $data['cedula'] ?? $data['ci_atleta'] ?? ''));
+        if ($ciRaw === '' || !preg_match('/^[A-Za-z0-9-]{1,20}$/', $ciRaw)) {
+            return;
+        }
+        $ci = $ciRaw;
 
-        if (!$ci) return; // No podemos importar sin CI
+        $str = fn($val, int $max = 255) => ($val !== null && trim((string) $val) !== '')
+            ? mb_substr(trim((string) $val), 0, $max)
+            : null;
 
-        // Normalizamos valores booleanos (SI/NO)
-        $isHabilitado = in_array(strtoupper(trim($data['habilitado'] ?? '')), ['SÍ', 'SI', '1', 'YES']);
-        $tieneSeguro  = in_array(strtoupper(trim($data['tiene_seguro'] ?? '')), ['SÍ', 'SI', '1', 'YES']);
+        $nombres = $str($data['nombres'] ?? $data['nombre'] ?? null, 255);
+        $generoRaw = $str($data['genero'] ?? $data['género'] ?? null, 20);
+        $genero = in_array($generoRaw, ['Masculino', 'Femenino'], true) ? $generoRaw : null;
 
-        Athlete::updateOrCreate(
-            ['ci' => $ci],
-            [
-                'nombre'                  => $nombres,
-                'apellido_paterno'        => $data['apellido_paterno'] ?? $data['paterno'] ?? null,
-                'apellido_materno'        => $data['apellido_materno'] ?? $data['materno'] ?? null,
-                'category_id'             => $category->id ?? null,
-                'fecha_nacimiento'        => $fecha,
-                'genero'                  => $data['genero'] ?? $data['género'] ?? 'Masculino',
-                'alergias'                => $data['alergias'] ?? null,
-                'habilitado_booleano'     => $isHabilitado,
+        $payload = [
+            'nombre'                  => $nombres,
+            'apellido_paterno'        => $str($data['apellido_paterno'] ?? $data['paterno'] ?? null, 255),
+            'apellido_materno'        => $str($data['apellido_materno'] ?? $data['materno'] ?? null, 255),
+            'category_id'             => $category->id ?? null,
+            'fecha_nacimiento'        => $fecha,
+            'genero'                  => $genero,
+            'alergias'                => $str($data['alergias'] ?? null, 1000),
+            'seguro_compania'         => $str($data['aseguradora'] ?? $data['seguro_compania'] ?? null, 255),
+            'seguro_contacto'         => $str($data['telefono_seguro'] ?? $data['teléfono_seguro'] ?? null, 255),
+            'relacion_contacto'       => $str($data['tutor_relacion'] ?? $data['tutor_relación'] ?? null, 50),
+            'nombre_padre'            => $str($data['tutor_nombres'] ?? $data['padretutor_nombre'] ?? null, 255),
+            'apellido_paterno_padre'  => $str($data['tutor_ape_paterno'] ?? $data['padretutor_ape_paterno'] ?? null, 255),
+            'apellido_materno_padre'  => $str($data['tutor_ape_materno'] ?? $data['padretutor_ape_materno'] ?? null, 255),
+            'telefono_padre'          => $str($data['tutor_telefono'] ?? $data['teléfono_tutor'] ?? null, 20),
+            'contacto_nombre'         => $str($data['contacto_emergencia'] ?? $data['contacto_nombre'] ?? null, 255),
+            'contacto_telefono'       => $str($data['contacto_telefono'] ?? $data['teléfono_contacto'] ?? null, 20),
+            'contacto_relacion'       => $str($data['contacto_relacion'] ?? null, 50),
+        ];
 
-                // Seguro médico
-                'tiene_seguro'            => $tieneSeguro,
-                'seguro_compania'         => $data['aseguradora'] ?? $data['seguro_compania'] ?? null,
-                'seguro_contacto'         => $data['telefono_seguro'] ?? $data['teléfono_seguro'] ?? null,
+        if (array_key_exists('habilitado', $data) && trim((string) $data['habilitado']) !== '') {
+            $payload['habilitado_booleano'] = in_array(strtoupper(trim((string) $data['habilitado'])), ['SÍ', 'SI', '1', 'YES'], true);
+        }
+        if (array_key_exists('tiene_seguro', $data) && trim((string) $data['tiene_seguro']) !== '') {
+            $payload['tiene_seguro'] = in_array(strtoupper(trim((string) $data['tiene_seguro'])), ['SÍ', 'SI', '1', 'YES'], true);
+        }
 
-                // Contacto Tutor (Padre/Madre)
-                'relacion_contacto'       => $data['tutor_relacion'] ?? $data['tutor_relación'] ?? null,
-                'nombre_padre'            => $data['tutor_nombres'] ?? $data['padretutor_nombre'] ?? null,
-                'apellido_paterno_padre'  => $data['tutor_ape_paterno'] ?? $data['padretutor_ape_paterno'] ?? null,
-                'apellido_materno_padre'  => $data['tutor_ape_materno'] ?? $data['padretutor_ape_materno'] ?? null,
-                'telefono_padre'          => $data['tutor_telefono'] ?? $data['teléfono_tutor'] ?? null,
-
-                // Contacto Emergencia
-                'contacto_nombre'         => $data['contacto_emergencia'] ?? $data['contacto_nombre'] ?? null,
-                'contacto_telefono'       => $data['contacto_telefono'] ?? $data['teléfono_contacto'] ?? null,
-                'contacto_relacion'       => $data['contacto_relacion'] ?? null,
-            ]
-        );
+        $existing = Athlete::where('ci', $ci)->first();
+        if ($existing) {
+            // Solo actualizar campos efectivamente provistos en la hoja (sin borrar datos existentes con null/false)
+            $nonNullUpdates = array_filter($payload, fn($v) => $v !== null);
+            if (!empty($nonNullUpdates)) {
+                $existing->update($nonNullUpdates);
+            }
+        } else {
+            $payload['ci'] = $ci;
+            $payload['nombre'] = $payload['nombre'] ?? '';
+            $payload['genero'] = $payload['genero'] ?? 'Masculino';
+            $payload['habilitado_booleano'] = $payload['habilitado_booleano'] ?? false;
+            $payload['tiene_seguro'] = $payload['tiene_seguro'] ?? false;
+            Athlete::create($payload);
+        }
     }
 }
