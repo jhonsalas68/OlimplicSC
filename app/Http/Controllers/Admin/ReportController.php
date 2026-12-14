@@ -9,46 +9,95 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class ReportController extends Controller
 {
+    private function extractValidatedFilters(Request $request): array
+    {
+        $allowedRangos = ['mes_especifico', 'hoy', 'semana', 'mes', 'anio', 'personalizado', 'todos'];
+        $rango = in_array($request->get('rango'), $allowedRangos, true) ? $request->get('rango') : 'mes';
+
+        $allowedMetodos = ['todos', 'efectivo', 'qr', 'tarjeta'];
+        $metodo = in_array($request->get('metodo'), $allowedMetodos, true) ? $request->get('metodo') : 'todos';
+
+        $conceptoRaw = (string) $request->get('concepto', 'todos');
+        $concepto = mb_substr($conceptoRaw, 0, 50);
+
+        $monthRaw = (int) $request->get('month', now()->month);
+        $selectedMonth = ($monthRaw >= 1 && $monthRaw <= 12) ? $monthRaw : now()->month;
+
+        $yearRaw = (int) $request->get('year', now()->year);
+        $selectedYear = ($yearRaw >= 2000 && $yearRaw <= 2100) ? $yearRaw : now()->year;
+
+        $catRaw = $request->get('category_id', 'todas');
+        $categoria = ($catRaw !== 'todas' && ctype_digit((string) $catRaw)) ? (int) $catRaw : 'todas';
+
+        $desde = null;
+        $hasta = null;
+        if ($rango === 'personalizado' && $request->filled('desde') && $request->filled('hasta')) {
+            try {
+                $desde = Carbon::parse((string) $request->desde)->startOfDay();
+                $hasta = Carbon::parse((string) $request->hasta)->endOfDay();
+                if ($desde->gt($hasta)) {
+                    [$desde, $hasta] = [$hasta->copy()->startOfDay(), $desde->copy()->endOfDay()];
+                }
+            } catch (\Exception $e) {
+                $rango = 'mes';
+            }
+        }
+
+        return [
+            'rango' => $rango,
+            'metodo' => $metodo,
+            'concepto' => $concepto,
+            'month' => $selectedMonth,
+            'year' => $selectedYear,
+            'category_id' => $categoria,
+            'desde' => $desde,
+            'hasta' => $hasta,
+        ];
+    }
+
+    private function buildFilteredQuery(array $f)
+    {
+        $query = \App\Models\Payment::query()->where('estado_pago', 'pagado');
+
+        if ($f['rango'] === 'mes_especifico') {
+            $query->whereYear('created_at', $f['year'])
+                  ->whereMonth('created_at', $f['month']);
+        } elseif ($f['rango'] === 'hoy') {
+            $query->whereDate('created_at', now()->toDateString());
+        } elseif ($f['rango'] === 'semana') {
+            $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
+        } elseif ($f['rango'] === 'mes') {
+            $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
+        } elseif ($f['rango'] === 'anio') {
+            $query->whereBetween('created_at', [now()->startOfYear(), now()->endOfYear()]);
+        } elseif ($f['rango'] === 'personalizado' && $f['desde'] && $f['hasta']) {
+            $query->whereBetween('created_at', [$f['desde'], $f['hasta']]);
+        }
+
+        if ($f['metodo'] !== 'todos') {
+            $query->where('metodo_pago', $f['metodo']);
+        }
+
+        if ($f['concepto'] !== 'todos') {
+            $query->where('concepto', $f['concepto']);
+        }
+
+        if ($f['category_id'] !== 'todas') {
+            $query->whereHas('athlete', fn($q) => $q->where('category_id', $f['category_id']));
+        }
+
+        return $query;
+    }
+
     public function index(Request $request)
     {
-        $rango = $request->get('rango', 'mes'); 
-        $metodo = $request->get('metodo', 'todos');
-        
-        $selectedMonth = $request->get('month', now()->month);
-        $selectedYear = $request->get('year', now()->year);
-        
-        $query = \App\Models\Payment::query()->where('estado_pago', 'pagado');
-        
-        if ($rango === 'mes_especifico') {
-            $query->whereYear('created_at', $selectedYear)
-                  ->whereMonth('created_at', $selectedMonth);
-        } elseif ($rango === 'hoy') {
-            $query->whereDate('created_at', now()->toDateString());
-        } elseif ($rango === 'semana') {
-            $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
-        } elseif ($rango === 'mes') {
-            $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
-        } elseif ($rango === 'anio') {
-            $query->whereBetween('created_at', [now()->startOfYear(), now()->endOfYear()]);
-        } elseif ($rango === 'personalizado' && $request->filled('desde') && $request->filled('hasta')) {
-            $desde = Carbon::parse($request->desde)->startOfDay();
-            $hasta = Carbon::parse($request->hasta)->endOfDay();
-            $query->whereBetween('created_at', [$desde, $hasta]);
-        }
-        
-        if ($metodo !== 'todos') {
-            $query->where('metodo_pago', $metodo);
-        }
+        $f = $this->extractValidatedFilters($request);
+        $rango = $f['rango'];
+        $metodo = $f['metodo'];
+        $selectedMonth = $f['month'];
+        $selectedYear = $f['year'];
 
-        $concepto = $request->get('concepto', 'todos');
-        if ($concepto !== 'todos') {
-            $query->where('concepto', $concepto);
-        }
-
-        $categoria = $request->get('category_id', 'todas');
-        if ($categoria !== 'todas') {
-            $query->whereHas('athlete', fn($q) => $q->where('category_id', $categoria));
-        }
+        $query = $this->buildFilteredQuery($f);
         
         // Optimización: Cálculos de totales en una sola consulta de base de datos (Ultra rápido)
         $totales = (clone $query)->selectRaw("
@@ -103,94 +152,25 @@ class ReportController extends Controller
 
     public function exportExcel(Request $request)
     {
-        $rango = $request->get('rango', 'mes');
-        $metodo = $request->get('metodo', 'todos');
-        
-        $query = \App\Models\Payment::query()->where('estado_pago', 'pagado');
-        
-        if ($rango === 'mes_especifico') {
-            $query->whereYear('created_at', $request->get('year', now()->year))
-                  ->whereMonth('created_at', $request->get('month', now()->month));
-        } elseif ($rango === 'hoy') {
-            $query->whereDate('created_at', now()->toDateString());
-        } elseif ($rango === 'semana') {
-            $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
-        } elseif ($rango === 'mes') {
-            $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
-        } elseif ($rango === 'anio') {
-            $query->whereBetween('created_at', [now()->startOfYear(), now()->endOfYear()]);
-        } elseif ($rango === 'personalizado' && $request->filled('desde') && $request->filled('hasta')) {
-            $desde = Carbon::parse($request->desde)->startOfDay();
-            $hasta = Carbon::parse($request->hasta)->endOfDay();
-            $query->whereBetween('created_at', [$desde, $hasta]);
-        }
-        
-        if ($metodo !== 'todos') {
-            $query->where('metodo_pago', $metodo);
-        }
-        
-        $concepto = $request->get('concepto', 'todos');
-        if ($concepto !== 'todos') {
-            $query->where('concepto', $concepto);
-        }
-
-        $categoria = $request->get('category_id', 'todas');
-        if ($categoria !== 'todas') {
-            $query->whereHas('athlete', fn($q) => $q->where('category_id', $categoria));
-        }
-        
+        $f = $this->extractValidatedFilters($request);
+        $query = $this->buildFilteredQuery($f);
         $pagosFiltrados = $query->with(['athlete.category'])->latest()->get();
 
         return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\ReportExport($pagosFiltrados, $rango, $metodo),
+            new \App\Exports\ReportExport($pagosFiltrados, $f['rango'], $f['metodo']),
             'Reporte_Financiero_' . now()->format('Y_m_d_H_i') . '.xlsx'
         );
     }
 
     public function exportPdf(Request $request)
     {
-        $rango = $request->get('rango', 'mes');
-        $metodo = $request->get('metodo', 'todos');
-        $month = $request->get('month', now()->month);
-        $year = $request->get('year', now()->year);
-        
-        $query = \App\Models\Payment::query()->where('estado_pago', 'pagado');
-        
-        if ($rango === 'mes_especifico') {
-            $query->whereYear('created_at', $year)->whereMonth('created_at', $month);
-        } elseif ($rango === 'hoy') {
-            $query->whereDate('created_at', now()->toDateString());
-        } elseif ($rango === 'semana') {
-            $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
-        } elseif ($rango === 'mes') {
-            $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
-        } elseif ($rango === 'anio') {
-            $query->whereBetween('created_at', [now()->startOfYear(), now()->endOfYear()]);
-        } elseif ($rango === 'personalizado' && $request->filled('desde') && $request->filled('hasta')) {
-            $desde = Carbon::parse($request->desde)->startOfDay();
-            $hasta = Carbon::parse($request->hasta)->endOfDay();
-            $query->whereBetween('created_at', [$desde, $hasta]);
-        }
-        
-        if ($metodo !== 'todos') {
-            $query->where('metodo_pago', $metodo);
-        }
-
-        $concepto = $request->get('concepto', 'todos');
-        if ($concepto !== 'todos') {
-            $query->where('concepto', $concepto);
-        }
-
-        $categoria = $request->get('category_id', 'todas');
-        if ($categoria !== 'todas') {
-            $query->whereHas('athlete', fn($q) => $q->where('category_id', $categoria));
-        }
-        
+        $f = $this->extractValidatedFilters($request);
+        $query = $this->buildFilteredQuery($f);
         $pagos = $query->with(['athlete', 'cobrador'])->latest()->get();
-        
-        $filtros = "Reporte: " . strtoupper($rango) . ($metodo !== 'todos' ? " | Método: " . ucfirst($metodo) : "");
-        if ($rango === 'mes_especifico') {
-            $filtros = "Mes: " . Carbon::create($year, $month)->translatedFormat('F Y');
+
+        $filtros = "Reporte: " . strtoupper($f['rango']) . ($f['metodo'] !== 'todos' ? " | Método: " . ucfirst($f['metodo']) : "");
+        if ($f['rango'] === 'mes_especifico') {
+            $filtros = "Mes: " . Carbon::create($f['year'], $f['month'])->translatedFormat('F Y');
         }
 
         $pdf = Pdf::loadView('admin.superadmin.pdf.pagos', compact('pagos', 'filtros'))

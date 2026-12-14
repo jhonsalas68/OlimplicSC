@@ -224,7 +224,7 @@ class AthleteController extends Controller
             return redirect()->route('athletes.index')->with('success', 'Atleta registrado correctamente.');
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Error en AthleteController@store: ' . $e->getMessage());
-            return redirect()->back()->withInput()->with('error', 'Error al registrar: ' . $e->getMessage());
+            return redirect()->back()->withInput()->with('error', 'No se pudo registrar el atleta. Intenta nuevamente.');
         }
     }
 
@@ -395,7 +395,7 @@ class AthleteController extends Controller
             return redirect()->route('athletes.index')->with('success', 'Atleta actualizado correctamente.');
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Error en AthleteController@update: ' . $e->getMessage());
-            return redirect()->back()->withInput()->with('error', 'Error al actualizar: ' . $e->getMessage());
+            return redirect()->back()->withInput()->with('error', 'No se pudo actualizar el atleta. Intenta nuevamente.');
         }
     }
 

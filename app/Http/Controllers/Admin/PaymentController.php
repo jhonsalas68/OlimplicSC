@@ -185,21 +185,49 @@ class PaymentController extends Controller
     private function filtrosLabel(Request $request): string
     {
         $parts = [];
-        if ($request->filled('mes')) {
-            $parts[] = \Carbon\Carbon::createFromFormat('Y-m', $request->mes)->translatedFormat('F Y');
+        if ($request->filled('mes') && preg_match('/^\d{4}-\d{2}$/', (string) $request->mes)) {
+            try {
+                $parts[] = \Carbon\Carbon::createFromFormat('Y-m', $request->mes)->translatedFormat('F Y');
+            } catch (\Exception $e) {
+                // Ignorar formato de mes inválido
+            }
         }
-        if ($request->filled('metodo'))   $parts[] = ucfirst($request->metodo);
+        if ($request->filled('metodo'))   $parts[] = ucfirst((string) $request->metodo);
         if ($request->filled('concepto')) $parts[] = $request->concepto === 'mensualidad' ? 'Mensualidad' : 'Artículo Deportivo';
         return implode(' · ', $parts) ?: 'Todos los registros';
     }
 
     public function destroy(Payment $payment)
     {
+        $payment->loadMissing('athlete');
+        $athleteName = trim(($payment->athlete->nombre ?? '') . ' ' . ($payment->athlete->apellido_paterno ?? ''));
+
         if ($payment->payment_group_id) {
-            Payment::where('payment_group_id', $payment->payment_group_id)->delete();
+            $groupId = $payment->payment_group_id;
+            $groupPayments = Payment::where('payment_group_id', $groupId)->get();
+            $totalMonto = $groupPayments->sum('monto');
+            $count = $groupPayments->count();
+
+            Payment::where('payment_group_id', $groupId)->delete();
+
+            \App\Services\ActivityLogger::log(
+                'eliminacion_pago',
+                "Transacción grupal eliminada ({$count} ítems, Bs. " . number_format($totalMonto, 2) . ") de {$athleteName}.",
+                null,
+                ['payment_group_id' => $groupId, 'monto' => $totalMonto, 'items' => $count]
+            );
         } else {
+            $meta = ['payment_id' => $payment->id, 'monto' => $payment->monto, 'concepto' => $payment->concepto];
             $payment->delete();
+
+            \App\Services\ActivityLogger::log(
+                'eliminacion_pago',
+                "Pago eliminado (Bs. " . number_format($meta['monto'], 2) . ", {$meta['concepto']}) de {$athleteName}.",
+                null,
+                $meta
+            );
         }
+
         return redirect()->route('payments.index')->with('success', 'Transacción eliminada.');
     }
 }

@@ -80,7 +80,8 @@ class SuperAdminController extends Controller
             Excel::import(new AthleteImport, $request->file('file'));
             return back()->with('success', 'Atletas importados correctamente.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Error al importar: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Error en SuperAdminController@importAtletas: ' . $e->getMessage());
+            return back()->with('error', 'No se pudo importar el archivo. Verifica el formato e intenta nuevamente.');
         }
     }
 

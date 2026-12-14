@@ -227,4 +227,42 @@ class SecurityFixesTest extends TestCase
         $this->assertLessThanOrEqual(1200, $info[0]);
         $this->assertLessThanOrEqual(1200, $info[1]);
     }
+
+    public function test_deleting_payment_creates_activity_log_entry(): void
+    {
+        $this->seedRoles();
+        $cat = Category::create(['nombre' => 'Sub 15', 'edad_min' => 10, 'edad_max' => 15]);
+        $athlete = Athlete::create([
+            'nombre' => 'Mario',
+            'apellido_paterno' => 'Silva',
+            'ci' => '4455667',
+            'fecha_nacimiento' => '2011-02-02',
+            'category_id' => $cat->id,
+            'genero' => 'Masculino',
+        ]);
+        $admin = User::create([
+            'name' => 'Admin Audit',
+            'username' => 'adminaudit',
+            'email' => 'audit@test.com',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $admin->assignRole('Admin');
+
+        $payment = Payment::create([
+            'athlete_id' => $athlete->id,
+            'concepto' => 'mensualidad',
+            'mes_correspondiente' => '2026-07',
+            'monto' => 150,
+            'metodo_pago' => 'efectivo',
+            'estado_pago' => 'pagado',
+        ]);
+
+        $this->actingAs($admin)->delete(route('payments.destroy', $payment))->assertRedirect(route('payments.index'));
+        $this->assertDatabaseMissing('payments', ['id' => $payment->id]);
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => 'eliminacion_pago',
+        ]);
+    }
 }

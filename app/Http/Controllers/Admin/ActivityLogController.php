@@ -14,18 +14,18 @@ class ActivityLogController extends Controller
         try {
             $query = ActivityLog::with('user')->latest();
 
-            // Filtro por usuario
-            if ($request->filled('user_id')) {
-                $query->where('user_id', $request->user_id);
+            // Filtro por usuario (solo entero positivo)
+            if ($request->filled('user_id') && ctype_digit((string) $request->user_id)) {
+                $query->where('user_id', (int) $request->user_id);
             }
 
             // Filtro por acción
-            if ($request->filled('action')) {
-                $query->where('action', $request->action);
+            if ($request->filled('action') && is_string($request->action)) {
+                $query->where('action', mb_substr($request->action, 0, 100));
             }
 
-            // Filtro por fecha
-            if ($request->filled('date')) {
+            // Filtro por fecha (formato YYYY-MM-DD válido)
+            if ($request->filled('date') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->date)) {
                 $query->whereDate('created_at', $request->date);
             }
 

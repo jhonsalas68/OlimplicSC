@@ -109,7 +109,9 @@ Route::middleware(['auth', 'active', 'prevent-back-history'])->prefix('admin')->
 });
 
 // Public Routes for Receipts (External Access - UUID only, rate limited)
-Route::middleware('throttle:30,1')->group(function () {
-    Route::get('/nota-publica/{external_id}', [\App\Http\Controllers\Admin\CobrosController::class, 'notaPublica'])->name('cobros.nota_publica');
-    Route::get('/nota-pdf/{external_id}', [\App\Http\Controllers\Admin\CobrosController::class, 'downloadPublicPdf'])->name('cobros.download_pdf');
-});
+Route::get('/nota-publica/{external_id}', [\App\Http\Controllers\Admin\CobrosController::class, 'notaPublica'])
+    ->middleware('throttle:30,1')
+    ->name('cobros.nota_publica');
+Route::get('/nota-pdf/{external_id}', [\App\Http\Controllers\Admin\CobrosController::class, 'downloadPublicPdf'])
+    ->middleware('throttle:10,1')
+    ->name('cobros.download_pdf');
