@@ -10,15 +10,22 @@
     }"
 >
 
-    {{-- Header del logo --}}
-    <div class="h-20 flex-shrink-0 bg-white relative transition-all duration-300 overflow-hidden shadow-inner">
-        <div class="absolute inset-0 bg-gradient-to-r from-blue-900/10 to-transparent z-10"></div>
-        <div class="absolute left-0 top-0 h-full w-[240px]" 
-             style="background-image: url('{{ asset('images/banner-login.jpg') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
+    {{-- Header del logo: encuadra la "O" al comprimirse y muestra "Olympic SC" + lema legible al expandirse --}}
+    <div class="flex-shrink-0 bg-white relative transition-all duration-300 overflow-hidden shadow-inner">
+        <div class="h-20 relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-r from-blue-900/5 to-transparent z-10 pointer-events-none"></div>
+            <div class="absolute top-0 h-full transition-all duration-300"
+                 :class="sidebarOpen ? '-left-[22px] w-[480px]' : '-left-[4px] w-[320px] group-hover/sidebar:-left-[22px] group-hover/sidebar:w-[480px]'"
+                 style="background-image: url('{{ asset('images/banner-login.jpg') }}'); background-size: cover; background-position: center center; background-repeat: no-repeat;">
+            </div>
+        </div>
+        <div class="bg-[#0b2d69] text-white text-center overflow-hidden transition-all duration-300"
+             :class="sidebarOpen ? 'py-1 opacity-100 max-h-8' : 'py-0 opacity-0 max-h-0 group-hover/sidebar:py-1 group-hover/sidebar:opacity-100 group-hover/sidebar:max-h-8'">
+            <span class="text-[9px] font-black uppercase tracking-[0.22em] whitespace-nowrap">Jugamos con Propósito</span>
         </div>
     </div>
 
-    <div class="flex-1 flex flex-col overflow-y-auto mt-6 overflow-x-hidden px-3">
+    <div class="flex-1 flex flex-col overflow-y-auto mt-6 overflow-x-hidden px-2">
         <nav class="space-y-1.5">
 
             @if(auth()->user()->hasRole('Coach'))
@@ -69,7 +76,9 @@
 
                 <x-sidebar-link href="{{ route('trainings.index') }}" icon="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" label="Planificaciones" :active="request()->routeIs('trainings.*')" />
 
-                <x-sidebar-link href="{{ route('admin.reports.index') }}" icon="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" label="Reportes" :active="request()->routeIs('admin.reports.index')" />
+                <x-sidebar-link href="{{ route('admin.reports.index') }}" icon="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" label="Reportes" :active="request()->routeIs('admin.reports.*')" />
+
+                <x-sidebar-link href="{{ route('superadmin.papelera.index') }}" icon="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" label="Papelera" :active="request()->routeIs('superadmin.papelera.*')" />
             </div>
 
             @if(auth()->user()->hasRole('SuperAdmin'))
@@ -89,12 +98,13 @@
     </div>
 
     <!-- User Profile Premium -->
-    <div class="flex-shrink-0 p-4 border-t border-white/5 bg-black/10 backdrop-blur-sm">
+    <div class="flex-shrink-0 border-t border-white/5 bg-black/10 backdrop-blur-sm transition-all duration-300"
+         :class="sidebarOpen ? 'p-4' : 'px-3 py-4 group-hover/sidebar:p-4'">
         <div class="flex items-center w-full">
-            <div class="relative">
-                <img class="flex-shrink-0 h-11 w-11 rounded-xl border-2 border-white/10 object-cover shadow-lg"
+            <div class="relative flex-shrink-0">
+                <img class="flex-shrink-0 h-10 w-10 rounded-xl border-2 border-white/10 object-cover shadow-lg"
                      src="{{ auth()->user()->avatar_url }}" alt="Avatar">
-                <span class="absolute -bottom-1 -right-1 h-4 w-4 bg-emerald-500 border-2 border-[#0b2d69] rounded-full"></span>
+                <span class="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 bg-emerald-500 border-2 border-[#0b2d69] rounded-full"></span>
             </div>
             <div class="ml-3 min-w-0 transition-all duration-300 flex-1"
                  :class="sidebarOpen ? 'opacity-100' : 'opacity-0 group-hover/sidebar:opacity-100'">

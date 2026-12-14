@@ -52,10 +52,12 @@ class DatabaseBackupMail extends Mailable
      */
     public function attachments(): array
     {
+        $attachment = (is_string($this->filepath) && is_file($this->filepath))
+            ? Attachment::fromPath($this->filepath)->as($this->filename)
+            : Attachment::fromData(fn () => (string) $this->filepath, $this->filename);
+
         return [
-            Attachment::fromPath($this->filepath)
-                ->as($this->filename)
-                ->withMime('application/sql'),
+            $attachment->withMime('application/sql'),
         ];
     }
 }

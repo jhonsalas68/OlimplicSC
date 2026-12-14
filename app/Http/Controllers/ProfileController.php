@@ -41,6 +41,41 @@ class ProfileController extends Controller
 
         $user->save();
 
-        return back()->with('status', '¡Imagen guardada para siempre!');
+        return back()->with('success', 'Perfil actualizado correctamente.');
+    }
+
+    /**
+     * Allow any authenticated user (including SuperAdmin) to securely rotate their own password.
+     */
+    public function updatePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.current_password' => 'La contraseña actual no es correcta.',
+            'password.min' => 'La nueva contraseña debe tener al menos 8 caracteres.',
+            'password.confirmed' => 'La confirmación de contraseña no coincide.',
+        ]);
+
+        $user = $request->user();
+        $user->forceFill([
+            'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
+            'remember_token' => null,
+        ])->save();
+
+        $currentSessionId = $request->session()->getId();
+        if (config('session.driver') === 'database') {
+            \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $currentSessionId)
+                ->delete();
+        }
+
+        $request->session()->regenerate();
+
+        \App\Services\ActivityLogger::log('cambio_contrasena', 'El usuario actualizó su propia contraseña.');
+
+        return back()->with('success', 'Contraseña actualizada correctamente.');
     }
 }

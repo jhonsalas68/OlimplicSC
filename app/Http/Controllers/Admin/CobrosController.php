@@ -16,34 +16,35 @@ class CobrosController extends Controller
         return view('admin.cobros.index');
     }
 
-    /** Búsqueda AJAX por nombre o CI */
+    /** Búsqueda AJAX por nombre o CI (desde el primer carácter, insensible a mayúsculas) */
     public function search(Request $request)
     {
-        $q = trim($request->get('q', ''));
-        if (strlen($q) < 2) return response()->json([]);
+        $q = trim((string) $request->get('q', ''));
+        if ($q === '') return response()->json([]);
 
         $mesActual = now()->format('Y-m');
+        $likeOp = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $atletas = Athlete::with(['category', 'latestPayment'])
             ->withExists(['payments as pagado_mes_actual' => function ($q) use ($mesActual) {
                 $q->where('concepto', 'mensualidad')
                   ->where('mes_correspondiente', $mesActual)
                   ->where('estado_pago', 'pagado');
             }])
-            ->where(function ($query) use ($q) {
+            ->where(function ($query) use ($q, $likeOp) {
                 $keywords = explode(' ', $q);
                 foreach ($keywords as $word) {
                     $word = trim($word);
                     if ($word !== '') {
-                        $query->where(function ($query2) use ($word) {
-                        $query2->where('ci', 'like', "%{$word}%")
-                               ->orWhere('nombre', 'like', "%{$word}%")
-                               ->orWhere('apellido_paterno', 'like', "%{$word}%")
-                               ->orWhere('apellido_materno', 'like', "%{$word}%");
+                        $query->where(function ($query2) use ($word, $likeOp) {
+                        $query2->where('ci', $likeOp, "%{$word}%")
+                               ->orWhere('nombre', $likeOp, "%{$word}%")
+                               ->orWhere('apellido_paterno', $likeOp, "%{$word}%")
+                               ->orWhere('apellido_materno', $likeOp, "%{$word}%");
                         });
                     }
                 }
             })
-            ->limit(8)->get()
+            ->limit(10)->get()
             ->map(fn(Athlete $a) => [
                 'id'                => $a->id,
                 'ci'                => $a->ci,

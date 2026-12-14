@@ -33,40 +33,102 @@ class SuperAdminController extends Controller
             'planificaciones' => Training::count(),
             'total_cobrado' => Payment::where('estado_pago', 'pagado')->sum('monto'),
         ];
-        return view('admin.superadmin.index', compact('stats'));
+        $categories = Category::orderBy('edad_min')->get();
+        $roles = \Spatie\Permission\Models\Role::whereNotIn('name', ['Student'])->get();
+        return view('admin.superadmin.index', compact('stats', 'categories', 'roles'));
+    }
+
+    private function filteredAthletes(Request $request)
+    {
+        $query = Athlete::with('category')->orderBy('apellido_paterno');
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+        if ($request->filled('genero')) {
+            $query->where('genero', $request->genero);
+        }
+        if ($request->filled('estado') && in_array((string) $request->estado, ['0', '1'], true)) {
+            $query->where('habilitado_booleano', (bool) $request->estado);
+        }
+        if ($request->filled('deuda')) {
+            if ($request->deuda === 'al_dia') {
+                $query->alDia();
+            } elseif ($request->deuda === 'debe') {
+                $query->conDeuda();
+            }
+        }
+        return $query->get();
+    }
+
+    private function filteredPayments(Request $request)
+    {
+        $query = Payment::with('athlete.category', 'cobrador')->latest();
+        if ($request->filled('mes') && preg_match('/^\d{4}-\d{2}$/', (string) $request->mes)) {
+            $mes = $request->mes;
+            $start = \Carbon\Carbon::createFromFormat('Y-m', $mes)->startOfMonth();
+            $end = \Carbon\Carbon::createFromFormat('Y-m', $mes)->endOfMonth();
+            $query->where(fn($q) => $q->where('mes_correspondiente', $mes)->orWhereBetween('created_at', [$start, $end]));
+        }
+        if ($request->filled('metodo')) {
+            $query->where('metodo_pago', $request->metodo);
+        }
+        if ($request->filled('concepto')) {
+            $query->where('concepto', $request->concepto);
+        }
+        if ($request->filled('category_id')) {
+            $query->whereHas('athlete', fn($q) => $q->where('category_id', $request->category_id));
+        }
+        return $query->get();
+    }
+
+    private function filteredUsers(Request $request)
+    {
+        $query = User::with('roles', 'category')->latest();
+        if ($request->filled('role')) {
+            $query->whereHas('roles', fn($q) => $q->where('name', $request->role));
+        }
+        if ($request->filled('is_active') && in_array((string) $request->is_active, ['0', '1'], true)) {
+            $query->where('is_active', (bool) $request->is_active);
+        }
+        return $query->get();
     }
 
     // ── EXPORTS EXCEL ──────────────────────────────────────────────
 
-    public function exportAtletasExcel()
+    public function exportAtletasExcel(Request $request)
     {
-        return Excel::download(new AthleteExport, 'atletas_' . now()->format('Y-m-d') . '.xlsx');
+        return Excel::download(new AthleteExport($this->filteredAthletes($request)), 'atletas_' . now()->format('Y-m-d') . '.xlsx');
     }
 
-    public function exportPagosExcel()
+    public function exportPagosExcel(Request $request)
     {
-        return Excel::download(new PaymentExport, 'pagos_' . now()->format('Y-m-d') . '.xlsx');
+        return Excel::download(new PaymentExport($this->filteredPayments($request)), 'pagos_' . now()->format('Y-m-d') . '.xlsx');
     }
 
-    public function exportUsuariosExcel()
+    public function exportUsuariosExcel(Request $request)
     {
-        return Excel::download(new UserExport, 'usuarios_' . now()->format('Y-m-d') . '.xlsx');
+        return Excel::download(new UserExport($this->filteredUsers($request)), 'usuarios_' . now()->format('Y-m-d') . '.xlsx');
     }
 
     // ── EXPORTS PDF ────────────────────────────────────────────────
 
-    public function exportAtletasPdf()
+    public function exportAtletasPdf(Request $request)
     {
-        $atletas = Athlete::with('category')->orderBy('apellido_paterno')->get();
+        $atletas = $this->filteredAthletes($request);
         $pdf = Pdf::loadView('admin.superadmin.pdf.atletas', compact('atletas'))
             ->setPaper('a4', 'landscape');
         return $pdf->download('atletas_' . now()->format('Y-m-d') . '.pdf');
     }
 
-    public function exportPagosPdf()
+    public function exportPagosPdf(Request $request)
     {
-        $pagos = Payment::with('athlete', 'cobrador')->latest()->get();
-        $pdf = Pdf::loadView('admin.superadmin.pdf.pagos', compact('pagos'))
+        $pagos = $this->filteredPayments($request);
+        $filtros = collect([
+            $request->filled('mes') ? 'Mes: ' . $request->mes : null,
+            $request->filled('metodo') ? 'Método: ' . ucfirst($request->metodo) : null,
+            $request->filled('concepto') ? 'Concepto: ' . ucfirst($request->concepto) : null,
+        ])->filter()->implode(' · ') ?: 'Todos los registros';
+        $pdf = Pdf::loadView('admin.superadmin.pdf.pagos', compact('pagos', 'filtros'))
             ->setPaper('a4', 'landscape');
         return $pdf->download('pagos_' . now()->format('Y-m-d') . '.pdf');
     }

@@ -4,44 +4,44 @@
 
 @section('content')
 <div class="mb-6">
-    <div class="flex items-center space-x-4 mb-2">
-        <a href="{{ route('users.index') }}" class="inline-flex items-center justify-center h-10 w-10 min-w-[40px] rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors shadow-sm">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <div class="flex items-center space-x-3.5 mb-2">
+        <a href="{{ route('users.index') }}" class="tactile-btn inline-flex items-center justify-center h-10 w-10 min-w-[40px] rounded-lg bg-white border border-slate-200 text-[#0F2C59] hover:bg-slate-50 shadow-xs">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
         </a>
         <div>
             @if(isset($selectedRole))
-                <h1 class="text-2xl font-bold text-slate-800">Usuarios: Rol {{ $selectedRole->name }}</h1>
+                <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Usuarios: Rol {{ $selectedRole->name }}</h1>
             @elseif(request('search'))
-                <h1 class="text-2xl font-bold text-slate-800">Resultados de búsqueda</h1>
+                <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Resultados de búsqueda</h1>
             @else
-                <h1 class="text-2xl font-bold text-slate-800">Todos los Usuarios</h1>
+                <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Todos los Usuarios</h1>
             @endif
         </div>
     </div>
 </div>
 
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <div class="flex items-center space-x-4 w-full sm:w-auto">
-        <form action="{{ route('users.index') }}" method="GET" class="relative group w-full">
+        <form action="{{ route('users.index') }}" method="GET" class="relative group w-full sm:w-72">
             @if(request('role_id'))
                 <input type="hidden" name="role_id" value="{{ request('role_id') }}">
             @endif
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="h-4 w-4 text-slate-400 group-focus-within:text-[#2563EB] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
             </div>
             <input type="text" name="search" value="{{ request('search') }}" 
-                   class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-xl leading-5 bg-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:text-sm transition-all shadow-sm"
+                   class="olympic-input block w-full pl-9 pr-3 placeholder-slate-400 text-sm text-slate-800"
                    placeholder="Buscar usuario...">
         </form>
     </div>
 
-    <x-admin.button onclick="window.location.href='{{ route('users.create') }}'" class="w-full sm:w-auto justify-center">
-        <svg class="mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+    <x-admin.button onclick="window.location.href='{{ route('users.create') }}'" variant="danger" class="w-full sm:w-auto justify-center">
+        <svg class="mr-1.5 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
         </svg>
         Nuevo Usuario
     </x-admin.button>
@@ -121,11 +121,21 @@
                     @if($user->hasRole('SuperAdmin'))
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-100 px-2 py-1 rounded-md">Intocable</span>
                     @else
-                        <a href="{{ route('users.edit', $user) }}" class="text-blue-600 hover:text-blue-900 transition-colors">
+                        <a href="{{ route('users.edit', $user) }}" class="text-blue-600 hover:text-blue-900 transition-colors" title="Editar usuario">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
                         </a>
+                        @if($user->ci && (!$user->hasRole('Admin') || auth()->user()->hasRole('SuperAdmin')))
+                        <form action="{{ route('users.reset-password', $user) }}" method="POST" onsubmit="return confirm('¿Restablecer la contraseña de {{ addslashes($user->name) }} a su C.I.?')">
+                            @csrf
+                            <button type="submit" class="text-amber-600 hover:text-amber-800 transition-colors cursor-pointer" title="Restablecer contraseña al C.I.">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                                </svg>
+                            </button>
+                        </form>
+                        @endif
                         @if($user->id !== auth()->id())
                         <form action="{{ route('users.destroy', $user) }}" method="POST" onsubmit="return confirm('¿Eliminar usuario?')">
                             @csrf @method('DELETE')

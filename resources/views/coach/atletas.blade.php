@@ -13,43 +13,43 @@
     }
 }" @athlete-selected.window="updateSelected()">
 
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
     <div>
-        <h1 class="text-2xl font-black text-slate-800 tracking-tight">Atletas y Selección</h1>
-        <p class="text-sm text-slate-500 mt-1 uppercase font-bold tracking-widest">Panel de Entrenador</p>
+        <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Atletas y Selección</h1>
+        <p class="text-[11px] text-slate-500 mt-1 uppercase font-semibold tracking-[0.06em]">Panel de Entrenador</p>
     </div>
 </div>
 
 {{-- Widgets de Categorías --}}
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     @foreach($categories as $catData)
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex items-center justify-between hover:shadow-md transition-shadow">
+    <div class="tactile-card olympic-surface rounded-2xl p-5 flex items-center justify-between">
         <div>
-            <h3 class="text-sm font-black text-slate-800 uppercase tracking-tight">{{ $catData['category']->nombre }}</h3>
-            <p class="text-xs font-bold text-blue-600">{{ $catData['count'] }} atletas registrados</p>
+            <h3 class="font-display text-sm font-bold text-[#0F2C59]">{{ $catData['category']->nombre }}</h3>
+            <p class="tabular-kpi text-xs font-semibold text-[#2563EB] mt-0.5">{{ $catData['count'] }} atletas registrados</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+        <div class="w-10 h-10 rounded-xl bg-[#0F2C59] flex items-center justify-center text-white">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
         </div>
     </div>
     @endforeach
 </div>
 
-<div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 mb-8">
+<div class="olympic-surface rounded-2xl p-4 mb-6">
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
         <form action="{{ route('coach.atletas') }}" method="GET" class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
             <select name="deuda" onchange="this.form.submit()" 
-                    class="block w-full sm:w-44 px-4 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 text-xs font-bold transition-all cursor-pointer">
+                    class="olympic-input block w-full sm:w-48 px-3 text-slate-700 text-xs font-semibold cursor-pointer">
                 <option value="">Mensualidades: Todas</option>
                 <option value="al_dia" {{ request('deuda') === 'al_dia' ? 'selected' : '' }}>✅ Al Día</option>
                 <option value="deudores" {{ request('deuda') === 'deudores' ? 'selected' : '' }}>❌ Deudores</option>
             </select>
 
             <select name="genero" onchange="this.form.submit()" 
-                    class="block w-full sm:w-44 px-4 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 text-xs font-bold transition-all cursor-pointer">
+                    class="olympic-input block w-full sm:w-44 px-3 text-slate-700 text-xs font-semibold cursor-pointer">
                 <option value="">Género: Todos</option>
-                <option value="Masculino" {{ request('genero') === 'Masculino' ? 'selected' : '' }}>♂️ Masculino</option>
-                <option value="Femenino" {{ request('genero') === 'Femenino' ? 'selected' : '' }}>♀️ Femenino</option>
+                <option value="Masculino" {{ request('genero') === 'Masculino' ? 'selected' : '' }}>Masculino</option>
+                <option value="Femenino" {{ request('genero') === 'Femenino' ? 'selected' : '' }}>Femenino</option>
             </select>
         </form>
 
@@ -80,21 +80,21 @@
         <p class="text-slate-400 text-sm mt-1">No se encontraron atletas en tus categorías asignadas.</p>
     </div>
 @else
-    <div class="mb-10 p-8 bg-white rounded-3xl border border-slate-100 shadow-sm">
-        <div class="flex items-center gap-4 mb-8">
-            <div class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-100">
-                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+    <div class="mb-10 p-6 sm:p-8 olympic-surface rounded-2xl">
+        <div class="flex items-center gap-4 mb-6">
+            <div class="w-11 h-11 bg-[#0F2C59] rounded-xl flex items-center justify-center text-white shadow-sm">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
             </div>
             <div>
-                <h2 class="text-xl font-black text-slate-800 tracking-tight leading-none">Mis Atletas</h2>
-                <div class="mt-1 flex items-center gap-2">
+                <h2 class="font-display text-xl font-bold text-[#0F2C59] leading-none">Mis Atletas</h2>
+                <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
                     @foreach($myCategories as $cat)
-                        <span class="text-[9px] font-black px-2 py-0.5 bg-blue-50 text-blue-600 rounded border border-blue-100 uppercase">{{ $cat->nombre }}</span>
+                        <span class="text-[10px] font-semibold px-2 py-0.5 bg-[#0F2C59]/8 text-[#0F2C59] rounded-full uppercase tracking-wider">{{ $cat->nombre }}</span>
                     @endforeach
                 </div>
             </div>
             <div class="ml-auto">
-                <span class="bg-slate-900 text-white text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-tighter shadow-xl">
+                <span class="tabular-kpi bg-[#0F2C59] text-white text-[11px] font-semibold px-3.5 py-1.5 rounded-full uppercase tracking-[0.06em]">
                     {{ $atletasPropios->count() }} ALUMNOS
                 </span>
             </div>
@@ -123,22 +123,22 @@
     </div>
 
     {{-- Formulario de Búsqueda General --}}
-    <div class="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-100/50 p-8 mb-12">
-        <form action="{{ route('coach.atletas') }}#general-search" method="GET" id="general-search" class="flex flex-col lg:flex-row items-stretch lg:items-center gap-6">
+    <div class="olympic-surface rounded-2xl p-5 mb-8">
+        <form action="{{ route('coach.atletas') }}#general-search" method="GET" id="general-search" class="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
             {{-- Input de búsqueda --}}
             <div class="relative flex-1 group">
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Buscar por nombre, apellido o CI..." 
-                       class="w-full pl-14 pr-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-sm font-bold focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-500/5 transition-all outline-none">
-                <div class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors">
-                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                       class="olympic-input w-full pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400">
+                <div class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#2563EB] transition-colors">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                 </div>
             </div>
             
-            <div class="flex flex-wrap items-center gap-4">
+            <div class="flex flex-wrap items-center gap-2.5">
                 {{-- Filtro Deuda --}}
                 <div class="flex-1 sm:flex-none">
                     <select name="deuda_gen" onchange="this.form.submit()" 
-                            class="w-full sm:w-48 px-5 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-[10px] font-black uppercase tracking-widest text-slate-600 focus:bg-white focus:border-blue-600 transition-all outline-none cursor-pointer">
+                            class="olympic-input w-full sm:w-44 px-3 text-xs font-semibold text-slate-700 cursor-pointer">
                         <option value="">Estado de Pago</option>
                         <option value="al_dia" {{ request('deuda_gen') === 'al_dia' ? 'selected' : '' }}>✅ Al Día</option>
                         <option value="deudores" {{ request('deuda_gen') === 'deudores' ? 'selected' : '' }}>❌ Deudores</option>
@@ -148,16 +148,17 @@
                 {{-- Filtro Género --}}
                 <div class="flex-1 sm:flex-none">
                     <select name="genero_gen" onchange="this.form.submit()" 
-                            class="w-full sm:w-40 px-5 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-[10px] font-black uppercase tracking-widest text-slate-600 focus:bg-white focus:border-blue-600 transition-all outline-none cursor-pointer">
+                            class="olympic-input w-full sm:w-36 px-3 text-xs font-semibold text-slate-700 cursor-pointer">
                         <option value="">Género</option>
-                        <option value="Masculino" {{ request('genero_gen') === 'Masculino' ? 'selected' : '' }}>♂️ Masculino</option>
-                        <option value="Femenino" {{ request('genero_gen') === 'Femenino' ? 'selected' : '' }}>♀️ Femenino</option>
+                        <option value="Masculino" {{ request('genero_gen') === 'Masculino' ? 'selected' : '' }}>Masculino</option>
+                        <option value="Femenino" {{ request('genero_gen') === 'Femenino' ? 'selected' : '' }}>Femenino</option>
                     </select>
                 </div>
 
                 {{-- Botón Buscar --}}
-                <button type="submit" class="px-10 py-4 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-blue-700 transition-all shadow-xl shadow-blue-200 active:scale-95">
+                <button type="submit" class="tactile-btn h-10 px-5 bg-[#0F2C59] hover:bg-[#1a3e78] text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer">
                     Filtrar Club
+                </button>
                 </button>
 
                 @if(request()->anyFilled(['search', 'genero_gen', 'deuda_gen']))

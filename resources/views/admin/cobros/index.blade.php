@@ -5,23 +5,23 @@
 @section('content')
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Panel de Cobros</h1>
-        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Registra pagos de mensualidades y articulos deportivos</p>
+        <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Panel de Cobros</h1>
+        <p class="text-sm text-slate-500 mt-1">Registra pagos de mensualidades y artículos deportivos</p>
     </div>
-    <a href="{{ route('payments.index') }}" class="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1 font-medium">
-        Ver historial de pagos
+    <a href="{{ route('payments.index') }}" class="tactile-btn inline-flex items-center gap-1.5 h-10 px-4 bg-white border border-slate-200 hover:bg-slate-50 text-[#0F2C59] text-xs font-semibold rounded-lg shadow-xs">
+        Ver historial de pagos →
     </a>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-        <h2 class="text-base font-semibold text-slate-700 mb-4">Buscar Atleta</h2>
+    <div class="olympic-surface rounded-2xl p-6">
+        <h2 class="font-display text-sm font-bold text-[#0F2C59] uppercase tracking-[0.06em] mb-4">Buscar Atleta</h2>
         <div class="flex items-center gap-2">
             <div class="relative flex-1">
                 <input type="text" id="buscador" placeholder="Nombre, apellido o CI..." autocomplete="off"
-                       class="w-full pl-4 pr-10 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all">
+                       class="olympic-input w-full pl-4 pr-10 text-sm text-slate-800 placeholder-slate-400">
                 <div class="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                    <svg id="search-spinner" class="hidden h-4 w-4 text-blue-500 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <svg id="search-spinner" class="hidden h-4 w-4 text-[#2563EB] animate-spin" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                     </svg>
@@ -30,16 +30,16 @@
                     </svg>
                 </div>
             </div>
-            <button type="button" id="btn-buscar" class="px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-blue-200/50 flex-shrink-0">
+            <button type="button" id="btn-buscar" class="tactile-btn h-10 px-4 bg-[#0F2C59] hover:bg-[#1a3e78] text-white text-xs font-semibold rounded-lg shadow-xs flex-shrink-0 cursor-pointer">
                 Buscar
             </button>
         </div>
         <div id="resultados" class="mt-3 space-y-2 max-h-96 overflow-y-auto"></div>
         <div id="sin-resultados" class="hidden mt-6 text-center text-slate-400 text-sm py-8">No se encontraron atletas</div>
-        <div id="placeholder-busqueda" class="mt-6 text-center text-slate-300 text-sm py-8">Escribe para buscar un atleta</div>
+        <div id="placeholder-busqueda" class="mt-6 text-center text-slate-400 text-sm py-8">Escribe para buscar un atleta</div>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+    <div class="olympic-surface rounded-2xl p-6">
         <div id="panel-vacio" class="flex flex-col items-center justify-center h-full py-16 text-center">
             <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4">
                 <svg class="h-8 w-8 text-blue-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -227,14 +227,22 @@
 
     if (!buscador) return;
 
+    let searchController = null;
+
     function performSearch() {
         const q = buscador.value.trim();
-        if (q.length < 2) {
+        if (q.length < 1) {
+            if (searchController) searchController.abort();
             resultados.innerHTML = '';
             sinResultados.classList.add('hidden');
             placeholderBusqueda.classList.remove('hidden');
+            spinner.classList.add('hidden');
+            searchIcon.classList.remove('hidden');
             return;
         }
+
+        if (searchController) searchController.abort();
+        searchController = new AbortController();
         
         placeholderBusqueda.classList.add('hidden');
         spinner.classList.remove('hidden');
@@ -263,7 +271,7 @@
             }
         }
 
-        fetch(`{{ route('cobros.search') }}?q=${encodeURIComponent(q)}`)
+        fetch(`{{ route('cobros.search') }}?q=${encodeURIComponent(q)}`, { signal: searchController.signal })
             .then(r => r.json())
             .then(data => {
                 spinner.classList.add('hidden');
@@ -359,7 +367,7 @@
 
     buscador.addEventListener('input', function() {
         clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(performSearch, 500);
+        searchTimeout = setTimeout(performSearch, 150);
     });
 
     buscador.addEventListener('keydown', function(e) {

@@ -118,17 +118,18 @@ class AthleteExport implements FromCollection, WithHeadings, WithMapping, WithSt
 
     public function styles(Worksheet $sheet)
     {
-        // Estilo de encabezados (fila 1)
+        // Estilo de encabezados (fila 1 — mantiene compatibilidad 100% con AthleteImport)
         return [
             1 => [
                 'font' => [
                     'bold' => true,
                     'color' => ['rgb' => 'FFFFFF'],
-                    'size' => 11,
+                    'size' => 10,
+                    'name' => 'Calibri',
                 ],
                 'fill' => [
                     'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['rgb' => '1E3A5F'],
+                    'startColor' => ['rgb' => '0F2C59'],
                 ],
                 'alignment' => [
                     'horizontal' => Alignment::HORIZONTAL_CENTER,
@@ -138,7 +139,11 @@ class AthleteExport implements FromCollection, WithHeadings, WithMapping, WithSt
                 'borders' => [
                     'allBorders' => [
                         'borderStyle' => Border::BORDER_THIN,
-                        'color' => ['rgb' => 'FFFFFF'],
+                        'color' => ['rgb' => '1E3F73'],
+                    ],
+                    'bottom' => [
+                        'borderStyle' => Border::BORDER_MEDIUM,
+                        'color' => ['rgb' => 'DC2626'],
                     ],
                 ],
             ],
@@ -153,28 +158,44 @@ class AthleteExport implements FromCollection, WithHeadings, WithMapping, WithSt
                 $lastRow = $sheet->getHighestRow();
                 $lastCol = 'T';
 
-                // Altura de la fila de encabezado
-                $sheet->getRowDimension(1)->setRowHeight(40);
-
-                // Congelar la fila de encabezados
+                // Altura de la fila de encabezado + autofiltro + congelar
+                $sheet->getRowDimension(1)->setRowHeight(32);
                 $sheet->freezePane('A2');
+                $sheet->setAutoFilter("A1:{$lastCol}{$lastRow}");
 
-                // Alternar colores en las filas de datos para mejor lectura
+                // Alternar colores ejecutivos y colorear SÍ / NO en Seguro (I) y Habilitado (T)
                 for ($row = 2; $row <= $lastRow; $row++) {
-                    $color = ($row % 2 === 0) ? 'EBF3FB' : 'FFFFFF';
+                    $sheet->getRowDimension($row)->setRowHeight(21);
+                    $color = ($row % 2 === 0) ? 'FFFFFF' : 'F8FAFC';
                     $sheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray([
                         'fill' => [
                             'fillType' => Fill::FILL_SOLID,
                             'startColor' => ['rgb' => $color],
                         ],
-                        'font' => ['size' => 10],
+                        'font' => ['size' => 10, 'color' => ['rgb' => '1E293B']],
+                        'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
                         'borders' => [
                             'allBorders' => [
                                 'borderStyle' => Border::BORDER_THIN,
-                                'color' => ['rgb' => 'D0E4F7'],
+                                'color' => ['rgb' => 'E2E8F0'],
                             ],
                         ],
                     ]);
+
+                    foreach (['I', 'T'] as $statusCol) {
+                        $val = (string) $sheet->getCell("{$statusCol}{$row}")->getValue();
+                        if ($val === 'SÍ') {
+                            $sheet->getStyle("{$statusCol}{$row}")->applyFromArray([
+                                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'ECFDF5']],
+                                'font' => ['bold' => true, 'color' => ['rgb' => '065F46']],
+                            ]);
+                        } elseif ($val === 'NO') {
+                            $sheet->getStyle("{$statusCol}{$row}")->applyFromArray([
+                                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FEF2F2']],
+                                'font' => ['bold' => true, 'color' => ['rgb' => '991B1B']],
+                            ]);
+                        }
+                    }
                 }
 
                 // Centrar columnas específicas

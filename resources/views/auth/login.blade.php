@@ -6,16 +6,17 @@
     <meta name="turbo-visit-control" content="reload">
     <title>OlimpicSC — Acceso</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; }
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
             margin: 0;
             min-height: 100vh;
             display: flex;
-            background: #0f172a;
+            background: #0F2C59;
         }
+        h1 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spacing: -0.02em; }
 
         /* Panel izquierdo — decorativo */
         .left-panel {
@@ -230,6 +231,9 @@
             <button type="submit" class="btn-submit">
                 Ingresar al Sistema
             </button>
+            <p style="margin-top: 14px; text-align: center; font-size: 12px; color: #64748b; line-height: 1.4;">
+                ¿Olvidaste tu contraseña? Solicita al administrador que la restablezca a tu número de C.I.
+            </p>
         </form>
 
         <div class="form-footer">

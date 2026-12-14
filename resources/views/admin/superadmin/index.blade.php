@@ -4,8 +4,8 @@
 
 @section('content')
 <div class="mb-6">
-    <h1 class="text-2xl font-bold text-slate-800">Herramientas Super Admin</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Exportaciones, importaciones y respaldo de datos</p>
+    <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Herramientas Super Admin</h1>
+    <p class="text-sm text-slate-500 mt-1">Exportaciones, importaciones y respaldo de datos</p>
 </div>
 
 @if(session('success'))
@@ -34,15 +34,15 @@
             $colors = ['blue'=>'bg-blue-50 text-blue-700','green'=>'bg-green-50 text-green-700','purple'=>'bg-purple-50 text-purple-700','orange'=>'bg-orange-50 text-orange-700','red'=>'bg-red-50 text-red-700','teal'=>'bg-teal-50 text-teal-700'];
         @endphp
         @foreach($cards as $card)
-            <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 text-center">
-                <p class="text-xl font-bold {{ explode(' ', $colors[$card['color']])[1] }}">{{ $card['value'] }}</p>
-                <p class="text-xs text-slate-500 mt-0.5">{{ $card['label'] }}</p>
+            <div class="tactile-card olympic-surface rounded-2xl p-4 text-center">
+                <p class="tabular-kpi text-2xl font-bold {{ explode(' ', $colors[$card['color']])[1] }}">{{ $card['value'] }}</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 mt-1">{{ $card['label'] }}</p>
             </div>
         @endforeach
     </div>
 
     {{-- EXPORTAR PDF --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+    <div class="olympic-surface rounded-2xl p-6">
         <div class="flex items-center gap-3 mb-5">
             <div class="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
                 <svg class="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -55,21 +55,21 @@
             </div>
         </div>
         <div class="space-y-2">
-            <a href="{{ route('superadmin.export.atletas.pdf') }}" data-turbo="false"
-               class="flex items-center justify-between w-full px-4 py-3 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl text-sm font-semibold transition-colors">
+            <button type="button" onclick="openSuperExportModal('atletas', 'pdf')"
+               class="flex items-center justify-between w-full px-4 py-3 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer">
                 <span>Atletas (PDF)</span>
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            </a>
-            <a href="{{ route('superadmin.export.pagos.pdf') }}" data-turbo="false"
-               class="flex items-center justify-between w-full px-4 py-3 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl text-sm font-semibold transition-colors">
+            </button>
+            <button type="button" onclick="openSuperExportModal('pagos', 'pdf')"
+               class="flex items-center justify-between w-full px-4 py-3 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer">
                 <span>Pagos (PDF)</span>
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            </a>
+            </button>
         </div>
     </div>
 
     {{-- EXPORTAR EXCEL --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+    <div class="olympic-surface rounded-2xl p-6">
         <div class="flex items-center gap-3 mb-5">
             <div class="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
                 <svg class="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -82,21 +82,21 @@
             </div>
         </div>
         <div class="space-y-2">
-            <a href="{{ route('superadmin.export.atletas.excel') }}"
-               class="flex items-center justify-between w-full px-4 py-3 bg-green-50 hover:bg-green-100 text-green-700 rounded-xl text-sm font-semibold transition-colors">
+            <button type="button" onclick="openSuperExportModal('atletas', 'excel')"
+               class="flex items-center justify-between w-full px-4 py-3 bg-green-50 hover:bg-green-100 text-green-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer">
                 <span>Atletas (Excel)</span>
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            </a>
-            <a href="{{ route('superadmin.export.pagos.excel') }}"
-               class="flex items-center justify-between w-full px-4 py-3 bg-green-50 hover:bg-green-100 text-green-700 rounded-xl text-sm font-semibold transition-colors">
+            </button>
+            <button type="button" onclick="openSuperExportModal('pagos', 'excel')"
+               class="flex items-center justify-between w-full px-4 py-3 bg-green-50 hover:bg-green-100 text-green-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer">
                 <span>Pagos (Excel)</span>
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            </a>
-            <a href="{{ route('superadmin.export.usuarios.excel') }}"
-               class="flex items-center justify-between w-full px-4 py-3 bg-green-50 hover:bg-green-100 text-green-700 rounded-xl text-sm font-semibold transition-colors">
+            </button>
+            <button type="button" onclick="openSuperExportModal('usuarios', 'excel')"
+               class="flex items-center justify-between w-full px-4 py-3 bg-green-50 hover:bg-green-100 text-green-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer">
                 <span>Usuarios (Excel)</span>
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            </a>
+            </button>
         </div>
     </div>
 
@@ -124,7 +124,7 @@
                 </div>
                 <p class="text-xs text-slate-400 mb-3">
                     Usa el formato del Excel exportado.
-                    <a href="{{ route('superadmin.export.atletas.excel') }}" class="text-blue-600 hover:underline">Descargar plantilla</a>
+                    <a href="{{ route('superadmin.export.atletas.excel') }}" data-turbo="false" class="text-blue-600 hover:underline">Descargar plantilla</a>
                 </p>
                 <button type="submit"
                         class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors">
@@ -216,4 +216,195 @@
     </div>
 
 </div>
+{{-- MODAL DE EXPORTACIÓN SUPERADMIN CON FILTROS --}}
+<div id="superExportModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeSuperExportModal()">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <div>
+                <h3 id="superExportTitle" class="text-base font-black text-slate-800 uppercase tracking-tight">Exportar Datos</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Filtra qué registros incluir o deja en "Todos" para exportar completo</p>
+            </div>
+            <button type="button" onclick="closeSuperExportModal()" class="text-slate-400 hover:text-slate-600 p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <form id="superExportForm" action="#" method="GET" data-turbo="false" onsubmit="setTimeout(closeSuperExportModal, 250)" class="p-6 space-y-4">
+            {{-- FILTROS ATLETAS --}}
+            <div id="sa-filters-atletas" class="hidden space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Categoría</label>
+                        <select name="category_id" class="sa-field-atletas w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todas</option>
+                            @foreach($categories as $cat)
+                                <option value="{{ $cat->id }}">{{ $cat->nombre }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Estado de Pago</label>
+                        <select name="deuda" class="sa-field-atletas w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todos</option>
+                            <option value="al_dia">Al Día</option>
+                            <option value="debe">Con Deuda</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Género</label>
+                        <select name="genero" class="sa-field-atletas w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todos</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Habilitación</label>
+                        <select name="estado" class="sa-field-atletas w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todos</option>
+                            <option value="1">Solo Habilitados</option>
+                            <option value="0">Solo Inhabilitados</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Seguro Médico</label>
+                    <select name="tiene_seguro" class="sa-field-atletas w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos</option>
+                        <option value="1">Con Seguro</option>
+                        <option value="0">Sin Seguro</option>
+                    </select>
+                </div>
+            </div>
+
+            {{-- FILTROS PAGOS --}}
+            <div id="sa-filters-pagos" class="hidden space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Mes (opcional)</label>
+                        <input type="month" name="mes" class="sa-field-pagos w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Método</label>
+                        <select name="metodo" class="sa-field-pagos w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todos</option>
+                            <option value="efectivo">💵 Efectivo</option>
+                            <option value="qr">📱 QR</option>
+                            <option value="tarjeta">💳 Tarjeta</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Concepto</label>
+                        <select name="concepto" class="sa-field-pagos w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todos</option>
+                            <option value="mensualidad">Mensualidad</option>
+                            <option value="articulo_deportivo">Artículo Deportivo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Categoría</label>
+                        <select name="category_id" class="sa-field-pagos w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todas</option>
+                            @foreach($categories as $cat)
+                                <option value="{{ $cat->id }}">{{ $cat->nombre }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Estado del Pago</label>
+                    <select name="estado_pago" class="sa-field-pagos w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos</option>
+                        <option value="pagado">Pagado</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="devuelto">Devuelto</option>
+                    </select>
+                </div>
+            </div>
+
+            {{-- FILTROS USUARIOS --}}
+            <div id="sa-filters-usuarios" class="hidden space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Rol</label>
+                        <select name="role_id" class="sa-field-usuarios w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todos los roles</option>
+                            @foreach($roles as $role)
+                                <option value="{{ $role->id }}">{{ $role->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Estado de Cuenta</label>
+                        <select name="is_active" class="sa-field-usuarios w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Todos</option>
+                            <option value="1">Solo Activos</option>
+                            <option value="0">Solo Inactivos</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                <button type="button" onclick="resetSuperExportFilters()" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Limpiar filtros (Todo)</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeSuperExportModal()" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">Cancelar</button>
+                    <button type="submit" id="superExportSubmit" class="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer">
+                        Descargar
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const superExportRoutes = {
+    'atletas:pdf': "{{ route('superadmin.export.atletas.pdf') }}",
+    'atletas:excel': "{{ route('superadmin.export.atletas.excel') }}",
+    'pagos:pdf': "{{ route('superadmin.export.pagos.pdf') }}",
+    'pagos:excel': "{{ route('superadmin.export.pagos.excel') }}",
+    'usuarios:excel': "{{ route('superadmin.export.usuarios.excel') }}"
+};
+
+function openSuperExportModal(entity, format) {
+    const form = document.getElementById('superExportForm');
+    const title = document.getElementById('superExportTitle');
+    const submit = document.getElementById('superExportSubmit');
+
+    form.action = superExportRoutes[`${entity}:${format}`];
+    const entityLabel = { atletas: 'Atletas', pagos: 'Pagos', usuarios: 'Usuarios' }[entity] || entity;
+    const fmtLabel = format === 'pdf' ? 'PDF' : 'Excel';
+    title.textContent = `Exportar ${entityLabel} (${fmtLabel})`;
+
+    ['atletas', 'pagos', 'usuarios'].forEach(group => {
+        const section = document.getElementById(`sa-filters-${group}`);
+        const isActive = group === entity;
+        section.classList.toggle('hidden', !isActive);
+        section.querySelectorAll('input, select').forEach(el => {
+            el.disabled = !isActive;
+        });
+    });
+
+    if (format === 'pdf') {
+        submit.className = 'px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer';
+        submit.textContent = 'Descargar PDF';
+    } else {
+        submit.className = 'px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer';
+        submit.textContent = 'Descargar Excel';
+    }
+
+    document.getElementById('superExportModal').classList.remove('hidden');
+}
+
+function closeSuperExportModal() {
+    document.getElementById('superExportModal').classList.add('hidden');
+}
+
+function resetSuperExportFilters() {
+    document.querySelectorAll('#superExportForm input, #superExportForm select').forEach(el => {
+        if (!el.disabled) el.value = '';
+    });
+}
+</script>
 @endsection

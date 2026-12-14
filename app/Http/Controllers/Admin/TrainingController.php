@@ -82,12 +82,31 @@ class TrainingController extends Controller
         try {
             $training = Training::create($data);
 
-            // Notificar a todos los usuarios
-            $usersToNotify = User::all();
+            // Notificar solo a Admin/SuperAdmin activos y Coaches activos asignados a esta categoría (sin incluir al autor)
+            $categoryId = (int) $validated['category_id'];
+            $uploaderId = (int) auth()->id();
+
+            $admins = User::role(['Admin', 'SuperAdmin'])
+                ->where('is_active', true)
+                ->where('id', '!=', $uploaderId)
+                ->get();
+
+            $coaches = User::role('Coach')
+                ->where('is_active', true)
+                ->where('id', '!=', $uploaderId)
+                ->where(function ($q) use ($categoryId) {
+                    $q->whereHas('categories', fn ($sub) => $sub->where('categories.id', $categoryId))
+                      ->orWhere('category_id', $categoryId);
+                })
+                ->get();
+
+            $usersToNotify = $admins->merge($coaches)->unique('id');
             $coachName = auth()->user()->name;
-            $categoryName = Category::find($validated['category_id'])->nombre ?? '—';
-            
-            Notification::send($usersToNotify, new TrainingUploaded($training, $coachName, $categoryName));
+            $categoryName = Category::find($categoryId)->nombre ?? '—';
+
+            if ($usersToNotify->isNotEmpty()) {
+                Notification::send($usersToNotify, new TrainingUploaded($training, $coachName, $categoryName));
+            }
 
             \App\Services\ActivityLogger::log(
                 'subida_planificacion', 

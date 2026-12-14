@@ -35,6 +35,7 @@ Route::middleware(['auth', 'active', 'prevent-back-history'])->prefix('admin')->
     // Profile Management
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [\App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
     // Module Notificaciones (AJAX)
     Route::get('/notifications', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifications.index');
@@ -46,6 +47,7 @@ Route::middleware(['auth', 'active', 'prevent-back-history'])->prefix('admin')->
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
 
         // Module Usuarios
+        Route::post('/users/{user}/reset-password', [\App\Http\Controllers\Admin\UserController::class, 'resetPasswordToCi'])->name('users.reset-password');
         Route::resource('users', \App\Http\Controllers\Admin\UserController::class);
 
         // Module Pagos (Gestión e Historial Financiero)
@@ -54,10 +56,12 @@ Route::middleware(['auth', 'active', 'prevent-back-history'])->prefix('admin')->
         Route::get('/payments/export/excel', [\App\Http\Controllers\Admin\PaymentController::class, 'exportExcel'])->name('payments.export.excel');
         Route::resource('payments', \App\Http\Controllers\Admin\PaymentController::class)->only(['destroy']);
 
-        // Module Reportes
+        // Module Reportes y Cierre de Caja
         Route::get('/reports', [\App\Http\Controllers\Admin\ReportController::class, 'index'])->name('admin.reports.index');
         Route::get('/reports/export', [\App\Http\Controllers\Admin\ReportController::class, 'exportExcel'])->name('admin.reports.export.excel');
         Route::get('/reports/export-pdf', [\App\Http\Controllers\Admin\ReportController::class, 'exportPdf'])->name('admin.reports.export.pdf');
+        Route::get('/reports/cierre-caja', [\App\Http\Controllers\Admin\ReportController::class, 'cierreCaja'])->name('admin.reports.cierre-caja');
+        Route::get('/reports/cierre-caja/pdf', [\App\Http\Controllers\Admin\ReportController::class, 'cierreCajaPdf'])->name('admin.reports.cierre-caja.pdf');
 
         // Module Cobros (panel de venta independiente)
         Route::get('/cobros', [\App\Http\Controllers\Admin\CobrosController::class, 'index'])->name('cobros.index');
@@ -65,6 +69,13 @@ Route::middleware(['auth', 'active', 'prevent-back-history'])->prefix('admin')->
         Route::get('/cobros/atleta/{athlete}', [\App\Http\Controllers\Admin\CobrosController::class, 'getAtleta'])->name('cobros.atleta');
         Route::post('/cobros/cobrar', [\App\Http\Controllers\Admin\CobrosController::class, 'cobrar'])->name('cobros.cobrar');
         Route::get('/cobros/nota/{id}', [\App\Http\Controllers\Admin\CobrosController::class, 'nota'])->name('cobros.nota');
+
+        // Papelera de Recuperación (Admin y SuperAdmin, oculta para Coach)
+        Route::get('/papelera', [\App\Http\Controllers\Admin\TrashController::class, 'index'])->name('superadmin.papelera.index');
+        Route::post('/papelera/atletas/{id}/restaurar', [\App\Http\Controllers\Admin\TrashController::class, 'restoreAthlete'])->name('superadmin.papelera.athletes.restore');
+        Route::delete('/papelera/atletas/{id}/definitivo', [\App\Http\Controllers\Admin\TrashController::class, 'forceDeleteAthlete'])->name('superadmin.papelera.athletes.force-delete');
+        Route::post('/papelera/pagos/{id}/restaurar', [\App\Http\Controllers\Admin\TrashController::class, 'restorePayment'])->name('superadmin.papelera.payments.restore');
+        Route::delete('/papelera/pagos/{id}/definitivo', [\App\Http\Controllers\Admin\TrashController::class, 'forceDeletePayment'])->name('superadmin.papelera.payments.force-delete');
 
         // Acciones administrativas de atletas
         Route::get('/athletes/export', [\App\Http\Controllers\Admin\AthleteController::class, 'export'])->name('athletes.export');

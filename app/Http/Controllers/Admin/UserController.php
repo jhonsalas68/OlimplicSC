@@ -33,10 +33,14 @@ class UserController extends Controller
         }
 
         if ($request->filled('search')) {
-            $query->where('name', 'ilike', '%' . $request->search . '%')
-                  ->orWhere('username', 'ilike', '%' . $request->search . '%')
-                  ->orWhere('email', 'ilike', '%' . $request->search . '%')
-                  ->orWhere('ci', 'ilike', '%' . $request->search . '%');
+            $search = trim((string) $request->search);
+            $op = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($q) use ($search, $op) {
+                $q->where('name', $op, '%' . $search . '%')
+                  ->orWhere('username', $op, '%' . $search . '%')
+                  ->orWhere('email', $op, '%' . $search . '%')
+                  ->orWhere('ci', $op, '%' . $search . '%');
+            });
         }
 
         $users = $query->with('roles')->latest()->paginate(10);
@@ -253,5 +257,37 @@ class UserController extends Controller
 
         $user->delete();
         return redirect()->route('users.index')->with('success', 'Usuario eliminado.');
+    }
+
+    public function resetPasswordToCi(User $user)
+    {
+        if ($user->hasRole('SuperAdmin')) {
+            return back()->with('error', 'La cuenta de SuperAdmin no puede restablecerse desde este panel.');
+        }
+        if ($user->hasRole('Admin') && !auth()->user()->hasRole('SuperAdmin')) {
+            return back()->with('error', 'Solo un SuperAdmin puede restablecer la contraseña de otro Administrador.');
+        }
+        if (empty(trim((string) $user->ci))) {
+            return back()->with('error', 'Este usuario no tiene un número de C.I. registrado.');
+        }
+
+        $user->forceFill([
+            'password' => Hash::make($user->ci),
+            'remember_token' => null,
+        ])->save();
+
+        if (config('session.driver') === 'database') {
+            \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->delete();
+        }
+
+        \App\Services\ActivityLogger::log(
+            'restablecimiento_contrasena',
+            "Contraseña restablecida al C.I. para el usuario {$user->name} ({$user->username}).",
+            $user
+        );
+
+        return back()->with('success', "Contraseña de {$user->name} restablecida a su C.I. correctamente.");
     }
 }
