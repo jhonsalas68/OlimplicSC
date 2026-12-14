@@ -51,6 +51,7 @@
                                             Restaurar
                                         </button>
                                     </form>
+                                    @role('SuperAdmin')
                                     <form action="{{ route('superadmin.papelera.athletes.force-delete', $a->id) }}" method="POST"
                                           onsubmit="return confirm('¿Eliminar definitivamente a este atleta y sus fotos en R2? Esta acción NO se puede deshacer.')">
                                         @csrf @method('DELETE')
@@ -58,6 +59,7 @@
                                             Borrar definitivo
                                         </button>
                                     </form>
+                                    @endrole
                                 </div>
                             </td>
                         </tr>
@@ -104,6 +106,7 @@
                                             Restaurar
                                         </button>
                                     </form>
+                                    @role('SuperAdmin')
                                     <form action="{{ route('superadmin.papelera.payments.force-delete', $p->id) }}" method="POST"
                                           onsubmit="return confirm('¿Eliminar definitivamente este pago? Esta acción NO se puede deshacer.')">
                                         @csrf @method('DELETE')
@@ -111,6 +114,7 @@
                                             Borrar definitivo
                                         </button>
                                     </form>
+                                    @endrole
                                 </div>
                             </td>
                         </tr>

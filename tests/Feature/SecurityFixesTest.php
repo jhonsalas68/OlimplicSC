@@ -472,8 +472,21 @@ class SecurityFixesTest extends TestCase
             ->assertSessionHas('success');
         $this->assertDatabaseHas('athletes', ['id' => $athlete->id, 'deleted_at' => null]);
 
-        // Soft delete again and force delete permanently
+        // Soft delete again: Admin cannot force-delete, SuperAdmin can
+        $admin = User::create([
+            'name' => 'Admin Trash',
+            'username' => 'admintrash',
+            'email' => 'admintrash@test.com',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $admin->assignRole('Admin');
+
         $this->actingAs($super)->delete(route('athletes.destroy', $athlete));
+        $this->actingAs($admin)->delete(route('superadmin.papelera.athletes.force-delete', $athlete->id))
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertSoftDeleted('athletes', ['id' => $athlete->id]);
+
         $this->actingAs($super)->delete(route('superadmin.papelera.athletes.force-delete', $athlete->id))
             ->assertSessionHas('success');
         $this->assertDatabaseMissing('athletes', ['id' => $athlete->id]);

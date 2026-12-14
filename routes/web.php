@@ -70,12 +70,10 @@ Route::middleware(['auth', 'active', 'prevent-back-history'])->prefix('admin')->
         Route::post('/cobros/cobrar', [\App\Http\Controllers\Admin\CobrosController::class, 'cobrar'])->name('cobros.cobrar');
         Route::get('/cobros/nota/{id}', [\App\Http\Controllers\Admin\CobrosController::class, 'nota'])->name('cobros.nota');
 
-        // Papelera de Recuperación (Admin y SuperAdmin, oculta para Coach)
+        // Papelera de Recuperación (Admin y SuperAdmin pueden ver/restaurar; borrado definitivo solo SuperAdmin)
         Route::get('/papelera', [\App\Http\Controllers\Admin\TrashController::class, 'index'])->name('superadmin.papelera.index');
         Route::post('/papelera/atletas/{id}/restaurar', [\App\Http\Controllers\Admin\TrashController::class, 'restoreAthlete'])->name('superadmin.papelera.athletes.restore');
-        Route::delete('/papelera/atletas/{id}/definitivo', [\App\Http\Controllers\Admin\TrashController::class, 'forceDeleteAthlete'])->name('superadmin.papelera.athletes.force-delete');
         Route::post('/papelera/pagos/{id}/restaurar', [\App\Http\Controllers\Admin\TrashController::class, 'restorePayment'])->name('superadmin.papelera.payments.restore');
-        Route::delete('/papelera/pagos/{id}/definitivo', [\App\Http\Controllers\Admin\TrashController::class, 'forceDeletePayment'])->name('superadmin.papelera.payments.force-delete');
 
         // Acciones administrativas de atletas
         Route::get('/athletes/export', [\App\Http\Controllers\Admin\AthleteController::class, 'export'])->name('athletes.export');
@@ -116,6 +114,10 @@ Route::middleware(['auth', 'active', 'prevent-back-history'])->prefix('admin')->
         
         // Bitácora de Actividades
         Route::get('/activity-logs', [\App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('admin.activity-logs.index');
+
+        // Borrado definitivo en Papelera (solo SuperAdmin)
+        Route::delete('/papelera/atletas/{id}/definitivo', [\App\Http\Controllers\Admin\TrashController::class, 'forceDeleteAthlete'])->name('superadmin.papelera.athletes.force-delete');
+        Route::delete('/papelera/pagos/{id}/definitivo', [\App\Http\Controllers\Admin\TrashController::class, 'forceDeletePayment'])->name('superadmin.papelera.payments.force-delete');
     });
 });
 
