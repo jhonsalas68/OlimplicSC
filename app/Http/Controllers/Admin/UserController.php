@@ -56,6 +56,11 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
+        $cleanCategoryIds = $request->input('role') === 'Coach'
+            ? array_values(array_filter((array) $request->input('category_ids', []), fn ($v) => $v !== null && $v !== ''))
+            : [];
+        $request->merge(['category_ids' => $cleanCategoryIds]);
+
         $validated = $request->validate([
             'name'            => 'required|string|max:255',
             'apellido_paterno'=> 'required|string|max:255',
@@ -150,6 +155,11 @@ class UserController extends Controller
         if ($user->hasRole('Admin') && !auth()->user()->hasRole('SuperAdmin') && $user->id !== auth()->id()) {
             return back()->with('error', 'Solo un SuperAdmin puede modificar otras cuentas de Administrador.');
         }
+
+        $cleanCategoryIds = $request->input('role') === 'Coach'
+            ? array_values(array_filter((array) $request->input('category_ids', []), fn ($v) => $v !== null && $v !== ''))
+            : [];
+        $request->merge(['category_ids' => $cleanCategoryIds]);
 
         $validated = $request->validate([
             'name'             => 'required|string|max:255',

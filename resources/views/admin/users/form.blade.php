@@ -168,6 +168,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (rb.checked && rb.value === 'Coach') isCoach = true;
         });
         campoCategorias.style.display = isCoach ? 'block' : 'none';
+        campoCategorias.querySelectorAll('select[name="category_ids[]"]').forEach(sel => {
+            sel.disabled = !isCoach;
+        });
     }
 
     roleCheckboxes.forEach(rb => rb.addEventListener('change', toggleCategorias));
