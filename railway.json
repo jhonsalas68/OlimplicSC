@@ -13,7 +13,7 @@
         "memoryBytes": 4000000000
       }
     },
-    "sleepApplication": true,
+    "sleepApplication": false,
     "useLegacyStacker": false,
     "ipv6EgressEnabled": false,
     "multiRegionConfig": {

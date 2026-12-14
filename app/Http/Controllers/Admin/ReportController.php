@@ -117,8 +117,8 @@ class ReportController extends Controller
             'tarjeta' => $totales->tarjeta ?? 0,
         ];
 
-        // Traemos los registros paginados o limitados para la tabla (Optimizado)
-        $pagosFiltrados = $query->with(['athlete.category', 'cobrador'])->latest()->get();
+        // Traemos los registros paginados para evitar cargar miles de filas en memoria
+        $pagosFiltrados = $query->with(['athlete.category', 'cobrador'])->latest()->paginate(25)->withQueryString();
 
         $historialMeses = \App\Models\Payment::selectRaw('EXTRACT(YEAR FROM created_at) as anio, EXTRACT(MONTH FROM created_at) as mes, COUNT(*) as total_pagos, SUM(monto) as total_monto')
             ->where('estado_pago', 'pagado')
@@ -177,5 +177,64 @@ class ReportController extends Controller
                   ->setPaper('a4', 'landscape');
 
         return $pdf->download('Reporte_OlimpicSC_' . now()->format('Ymd_His') . '.pdf');
+    }
+
+    private function buildCierreCajaData(Request $request): array
+    {
+        $fechaRaw = (string) $request->get('fecha', now()->toDateString());
+        $fecha = preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaRaw) ? $fechaRaw : now()->toDateString();
+
+        $pagos = \App\Models\Payment::with(['athlete.category', 'cobrador'])
+            ->where('estado_pago', 'pagado')
+            ->whereDate('created_at', $fecha)
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        $totalEfectivo = (float) $pagos->where('metodo_pago', 'efectivo')->sum('monto');
+        $totalQr       = (float) $pagos->where('metodo_pago', 'qr')->sum('monto');
+        $totalTarjeta  = (float) $pagos->where('metodo_pago', 'tarjeta')->sum('monto');
+        $totalGeneral  = (float) $pagos->sum('monto');
+
+        $transacciones = $pagos->map(fn($p) => $p->payment_group_id ?: ('single-' . $p->id))->unique()->count();
+
+        $porCobrador = $pagos->groupBy(fn($p) => $p->cobrado_por ?: 0)->map(function ($grupo) {
+            $cobrador = $grupo->first()->cobrador;
+            return [
+                'nombre'   => $cobrador ? trim("{$cobrador->name} {$cobrador->apellido_paterno}") : 'Sistema',
+                'items'    => $grupo->count(),
+                'efectivo' => (float) $grupo->where('metodo_pago', 'efectivo')->sum('monto'),
+                'qr'       => (float) $grupo->where('metodo_pago', 'qr')->sum('monto'),
+                'tarjeta'  => (float) $grupo->where('metodo_pago', 'tarjeta')->sum('monto'),
+                'total'    => (float) $grupo->sum('monto'),
+            ];
+        })->values();
+
+        return [
+            'fecha'         => $fecha,
+            'fecha_label'   => Carbon::createFromFormat('Y-m-d', $fecha)->translatedFormat('l, d \d\e F \d\e Y'),
+            'pagos'         => $pagos,
+            'total_general' => $totalGeneral,
+            'total_efectivo'=> $totalEfectivo,
+            'total_qr'      => $totalQr,
+            'total_tarjeta' => $totalTarjeta,
+            'transacciones' => $transacciones,
+            'total_items'   => $pagos->count(),
+            'por_cobrador'  => $porCobrador,
+        ];
+    }
+
+    public function cierreCaja(Request $request)
+    {
+        $cierre = $this->buildCierreCajaData($request);
+        return view('admin.reports.cierre_caja', compact('cierre'));
+    }
+
+    public function cierreCajaPdf(Request $request)
+    {
+        $cierre = $this->buildCierreCajaData($request);
+        $pdf = Pdf::loadView('admin.reports.cierre_caja_pdf', compact('cierre'))
+            ->setPaper('letter', 'portrait');
+
+        return $pdf->download('Cierre_Caja_' . $cierre['fecha'] . '.pdf');
     }
 }

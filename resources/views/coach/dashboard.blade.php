@@ -3,24 +3,24 @@
 @section('title', 'Panel del Coach')
 
 @section('content')
-<div class="relative mb-8 p-8 rounded-3xl bg-gradient-to-br from-blue-700 via-blue-800 to-slate-900 overflow-hidden shadow-2xl shadow-blue-200">
-    {{-- Decoración de fondo --}}
-    <div class="absolute top-0 right-0 -mt-20 -mr-20 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl"></div>
-    <div class="absolute bottom-0 left-0 -mb-10 -ml-10 w-64 h-64 bg-red-500/10 rounded-full blur-3xl"></div>
+<div class="relative mb-8 p-7 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0F2C59] via-[#133870] to-[#091d3d] overflow-hidden shadow-lg">
+    {{-- Decoración sutil --}}
+    <div class="absolute top-0 right-0 -mt-16 -mr-16 w-72 h-72 bg-[#2563EB]/20 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-0 left-0 -mb-10 -ml-10 w-56 h-56 bg-[#DC2626]/15 rounded-full blur-3xl"></div>
 
     <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-            <h1 class="text-3xl md:text-4xl font-black text-white tracking-tight">
-                Bienvenido, <span class="text-blue-200">{{ explode(' ', $user->name)[0] }}</span> 👋
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
+                Bienvenido, <span class="text-blue-200">{{ explode(' ', $user->name)[0] }}</span>
             </h1>
-            <div class="mt-4 flex flex-wrap items-center gap-2">
-                <span class="text-blue-100/80 text-sm font-medium uppercase tracking-wider">Coach de:</span>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <span class="text-blue-200/80 text-[11px] font-semibold uppercase tracking-[0.06em]">Coach de:</span>
                 @forelse($myCategories as $cat)
-                    <span class="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-bold shadow-sm">
+                    <span class="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-semibold">
                         {{ $cat->nombre }}
                     </span>
                 @empty
-                    <span class="px-3 py-1 rounded-full bg-red-500/20 backdrop-blur-md border border-red-500/30 text-red-200 text-xs font-bold">
+                    <span class="px-3 py-1 rounded-full bg-red-500/20 backdrop-blur-md border border-red-400/30 text-red-100 text-xs font-semibold">
                         Sin categorías asignadas
                     </span>
                 @endforelse
@@ -29,70 +29,73 @@
         
         <div class="flex items-center gap-4">
             <div class="text-right hidden md:block">
-                <p class="text-white/60 text-xs font-bold uppercase tracking-widest">Estado del Sistema</p>
-                <p class="text-emerald-400 text-sm font-bold flex items-center justify-end gap-1.5">
-                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                <p class="text-blue-200/70 text-[11px] font-semibold uppercase tracking-[0.06em]">Estado del Sistema</p>
+                <p class="text-emerald-300 text-xs font-semibold flex items-center justify-end gap-1.5 mt-0.5">
+                    <span class="w-2 h-2 bg-[#10B981] rounded-full animate-pulse"></span>
                     En línea
                 </p>
             </div>
-            <div class="h-12 w-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center">
-                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 00-2 2z"></path></svg>
+            <div class="h-11 w-11 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
             </div>
         </div>
     </div>
 </div>
 
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
     {{-- Card: Atletas --}}
-    <div class="group bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-blue-500/5 transition-all duration-300">
+    <a href="{{ route('coach.atletas') }}" class="tactile-card olympic-surface group p-6 rounded-2xl block">
         <div class="flex items-center justify-between mb-4">
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            <div class="w-11 h-11 rounded-xl bg-[#0F2C59] flex items-center justify-center text-white group-hover:bg-[#2563EB] transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
             </div>
-            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Atletas</span>
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Total Atletas</span>
         </div>
-        <h3 class="text-4xl font-black text-slate-800">{{ $atletas->count() }}</h3>
-        <p class="text-sm text-slate-500 mt-1">Bajo tu supervisión</p>
-    </div>
+        <h3 class="tabular-kpi text-[32px] font-bold text-[#0F2C59] leading-none">{{ $atletas->count() }}</h3>
+        <p class="text-xs text-slate-500 mt-1.5">Bajo tu supervisión</p>
+    </a>
 
     {{-- Card: Planificaciones --}}
-    <div class="group bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-red-500/5 transition-all duration-300">
+    <a href="{{ route('coach.planificaciones') }}" class="tactile-card olympic-surface group p-6 rounded-2xl block">
         <div class="flex items-center justify-between mb-4">
-            <div class="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center text-red-600 group-hover:bg-red-600 group-hover:text-white transition-colors duration-300">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+            <div class="w-11 h-11 rounded-xl bg-rose-50 flex items-center justify-center text-[#DC2626] group-hover:bg-[#DC2626] group-hover:text-white transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
             </div>
-            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Entrenamientos</span>
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Entrenamientos</span>
         </div>
-        <h3 class="text-4xl font-black text-slate-800">{{ $planificaciones->count() }}</h3>
-        <p class="text-sm text-slate-500 mt-1">Planificaciones activas</p>
-    </div>
+        <h3 class="tabular-kpi text-[32px] font-bold text-[#0F2C59] leading-none">{{ $planificaciones->count() }}</h3>
+        <p class="text-xs text-slate-500 mt-1.5">Planificaciones activas</p>
+    </a>
 
     {{-- Card: Atletas Al Día --}}
     @php
         $alDia = $atletas->where('pagado_mes_actual', true)->count();
         $porcentaje = $atletas->count() > 0 ? round(($alDia / $atletas->count()) * 100) : 0;
     @endphp
-    <div class="group bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-emerald-500/5 transition-all duration-300">
+    <div class="tactile-card olympic-surface group p-6 rounded-2xl">
         <div class="flex items-center justify-between mb-4">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <div class="w-11 h-11 rounded-xl bg-[#ECFDF5] flex items-center justify-center text-[#10B981] group-hover:bg-[#10B981] group-hover:text-white transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             </div>
-            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Pagos</span>
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Pagos</span>
         </div>
-        <h3 class="text-4xl font-black text-slate-800">{{ $porcentaje }}%</h3>
-        <p class="text-sm text-slate-500 mt-1">Atletas al día este mes</p>
+        <h3 class="tabular-kpi text-[32px] font-bold text-[#0F2C59] leading-none">{{ $porcentaje }}%</h3>
+        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-3">
+            <div class="h-full bg-[#10B981] rounded-full" style="width: {{ $porcentaje }}%"></div>
+        </div>
+        <p class="text-xs text-slate-500 mt-1.5">Atletas al día este mes</p>
     </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     {{-- Tabla: Últimas Planificaciones --}}
-    <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-        <div class="p-6 border-b border-slate-50 flex items-center justify-between bg-slate-50/50">
+    <div class="olympic-surface rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#F8FAFC]">
             <div>
-                <h2 class="text-lg font-black text-slate-800">Planificaciones</h2>
+                <h2 class="font-display text-base font-bold text-[#0F2C59]">Planificaciones</h2>
                 <p class="text-xs text-slate-500">Documentos de entrenamiento recientes</p>
             </div>
-            <a href="{{ route('coach.planificaciones') }}" class="px-4 py-2 rounded-xl bg-blue-50 text-blue-600 text-xs font-bold hover:bg-blue-600 hover:text-white transition-all">Ver todas</a>
+            <a href="{{ route('coach.planificaciones') }}" class="tactile-btn px-3.5 py-1.5 rounded-lg bg-blue-50 text-[#2563EB] text-xs font-semibold hover:bg-[#2563EB] hover:text-white">Ver todas</a>
         </div>
         <div class="p-6">
             <div class="space-y-4">
@@ -125,13 +128,13 @@
     </div>
 
     {{-- Lista: Atletas Recientes --}}
-    <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-        <div class="p-6 border-b border-slate-50 flex items-center justify-between bg-slate-50/50">
+    <div class="olympic-surface rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#F8FAFC]">
             <div>
-                <h2 class="text-lg font-black text-slate-800">Atletas</h2>
+                <h2 class="font-display text-base font-bold text-[#0F2C59]">Atletas</h2>
                 <p class="text-xs text-slate-500">Últimos registros de tus categorías</p>
             </div>
-            <a href="{{ route('coach.atletas') }}" class="px-4 py-2 rounded-xl bg-blue-50 text-blue-600 text-xs font-bold hover:bg-blue-600 hover:text-white transition-all">Ver todos</a>
+            <a href="{{ route('coach.atletas') }}" class="tactile-btn px-3.5 py-1.5 rounded-lg bg-blue-50 text-[#2563EB] text-xs font-semibold hover:bg-[#2563EB] hover:text-white">Ver todos</a>
         </div>
         <div class="p-6">
             <div class="grid grid-cols-1 gap-4">

@@ -2,35 +2,54 @@
 @section('title', 'Historial de Pagos')
 
 @section('content')
-<div class="flex items-center justify-between mb-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-slate-800">Historial de Pagos</h1>
-        <p class="text-sm text-slate-500 mt-0.5">Registro mensual de cobros realizados</p>
+        <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Historial de Pagos</h1>
+        <p class="text-sm text-slate-500 mt-1">Registro mensual de cobros realizados</p>
     </div>
     <a href="{{ route('cobros.index') }}"
-       class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors">
+       class="tactile-btn inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-red-600/20">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
         </svg>
         Nuevo Cobro
     </a>
 </div>
 
-{{-- FILTROS --}}
-<form action="{{ route('payments.index') }}" method="GET" id="filtros-form">
-<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-5">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-4 items-end">
+{{-- FILTROS (colapsable en móvil, siempre visible en escritorio) --}}
+<form action="{{ route('payments.index') }}" method="GET" id="filtros-form"
+      x-data="{ openFilters: {{ request()->anyFilled(['search','metodo','concepto','category_id','estado_pago']) ? 'true' : 'false' }} }">
+<div class="olympic-surface rounded-2xl p-4 mb-5">
+    <div class="flex items-center justify-between sm:hidden mb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Filtros de búsqueda</span>
+        <button type="button" @click="openFilters = !openFilters"
+                class="text-xs font-semibold text-blue-600 hover:text-blue-700 px-2.5 py-1 rounded-lg bg-blue-50">
+            <span x-text="openFilters ? 'Ocultar' : 'Mostrar filtros'"></span>
+        </button>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-4 items-end"
+         :class="openFilters ? 'grid' : 'hidden sm:grid'">
 
-        {{-- Búsqueda --}}
-        <div class="lg:col-span-2">
-            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Atleta / CI</label>
+        {{-- Búsqueda dinámica en tiempo real (filtra la tabla al escribir sin presionar Enter) --}}
+        <div class="lg:col-span-2 relative">
+            <label for="payments-search-input" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Atleta / CI</label>
             <div class="relative">
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
-                <input type="text" name="search" value="{{ request('search') }}"
-                       placeholder="Buscar atleta o CI..."
-                       class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input id="payments-search-input" type="text" name="search" value="{{ request('search') }}"
+                       autocomplete="off"
+                       placeholder="Escribe nombre o CI..."
+                       class="w-full pl-9 pr-8 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button type="button" id="payments-search-clear"
+                        aria-label="Limpiar búsqueda"
+                        class="{{ request()->filled('search') ? '' : 'hidden' }} absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1 cursor-pointer">
+                    ✕
+                </button>
+                <svg id="payments-search-spinner" class="hidden animate-spin absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-500" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                </svg>
             </div>
         </div>
 
@@ -38,13 +57,13 @@
         <div class="sm:col-span-1">
             <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Mes</label>
             <input type="month" name="mes" value="{{ request('mes', now()->format('Y-m')) }}"
-                   class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                   class="payments-live-filter w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         {{-- Método de pago --}}
         <div class="sm:col-span-1">
             <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Método</label>
-            <select name="metodo" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select name="metodo" class="payments-live-filter w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Todos</option>
                 <option value="efectivo" {{ request('metodo') == 'efectivo' ? 'selected' : '' }}>💵 Efectivo</option>
                 <option value="qr"       {{ request('metodo') == 'qr'       ? 'selected' : '' }}>📱 QR</option>
@@ -55,7 +74,7 @@
         {{-- Concepto --}}
         <div class="sm:col-span-1">
             <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Concepto</label>
-            <select name="concepto" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select name="concepto" class="payments-live-filter w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Todos</option>
                 <option value="mensualidad"       {{ request('concepto') == 'mensualidad'       ? 'selected' : '' }}>Mensualidad</option>
                 <option value="articulo_deportivo" {{ request('concepto') == 'articulo_deportivo' ? 'selected' : '' }}>Artículo Deportivo</option>
@@ -65,7 +84,7 @@
         {{-- Categoría --}}
         <div class="sm:col-span-1">
             <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Categoría</label>
-            <select name="category_id" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select name="category_id" class="payments-live-filter w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Todas</option>
                 @foreach($categories as $cat)
                     <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->nombre }}</option>
@@ -76,7 +95,7 @@
         {{-- Estado --}}
         <div class="sm:col-span-1">
             <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Estado</label>
-            <select name="estado_pago" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select name="estado_pago" class="payments-live-filter w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Todos</option>
                 <option value="pagado" {{ request('estado_pago') == 'pagado' ? 'selected' : '' }}>Pagado</option>
                 <option value="pendiente" {{ request('estado_pago') == 'pendiente' ? 'selected' : '' }}>Pendiente</option>
@@ -87,11 +106,11 @@
         {{-- Botones --}}
         <div class="flex gap-2 sm:col-span-1 lg:col-span-1">
             <button type="submit"
-                    class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors">
+                    class="tactile-btn flex-1 h-10 bg-[#0F2C59] hover:bg-[#1a3e78] text-white text-xs font-semibold rounded-lg cursor-pointer">
                 Filtrar
             </button>
             <a href="{{ route('payments.index') }}"
-               class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-semibold rounded-xl transition-colors">
+               class="tactile-btn h-10 px-3 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold rounded-lg">
                 ✕
             </a>
         </div>
@@ -99,6 +118,8 @@
 </div>
 </form>
 
+{{-- CONTENEDOR ACTUALIZADO EN VIVO AL ESCRIBIR --}}
+<div id="payments-live-results" class="transition-opacity duration-150">
 {{-- RESUMEN + EXPORTAR --}}
 @php
     $totalMonto   = $payments->sum('monto');
@@ -118,16 +139,16 @@
         @endif
     </div>
     <div class="flex gap-2">
-        <a href="{{ route('payments.export.pdf') }}?{{ $queryString }}" data-turbo="false"
-           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold rounded-xl transition-colors border border-red-200">
-            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        <button type="button" onclick="openPaymentsExportModal('pdf')"
+           class="tactile-btn inline-flex items-center gap-1.5 h-9 px-3 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold rounded-lg border border-rose-200/80 cursor-pointer">
+            <svg class="h-3.5 w-3.5 text-[#DC2626]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
             PDF
-        </a>
-        <a href="{{ route('payments.export.excel') }}?{{ $queryString }}"
-           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 hover:bg-green-100 text-green-700 text-xs font-bold rounded-xl transition-colors border border-green-200">
-            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        </button>
+        <button type="button" onclick="openPaymentsExportModal('excel')"
+           class="tactile-btn inline-flex items-center gap-1.5 h-9 px-3 bg-[#ECFDF5] hover:bg-emerald-100 text-[#065F46] text-xs font-semibold rounded-lg border border-emerald-200/80 cursor-pointer">
+            <svg class="h-3.5 w-3.5 text-[#10B981]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             Excel
-        </a>
+        </button>
     </div>
 </div>
 
@@ -216,4 +237,223 @@
         {{ $payments->appends(request()->query())->links() }}
     </x-slot>
 </x-admin.table>
+</div>
+
+{{-- MODAL DE EXPORTACIÓN DE PAGOS CON FILTROS --}}
+<div id="exportPaymentsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closePaymentsExportModal()">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <div>
+                <h3 id="exportPaymentsTitle" class="text-base font-black text-slate-800 uppercase tracking-tight">Exportar Pagos</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Filtra exactamente qué pagos descargar</p>
+            </div>
+            <button type="button" onclick="closePaymentsExportModal()" class="text-slate-400 hover:text-slate-600 p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <form id="exportPaymentsForm" action="{{ route('payments.export.excel') }}" method="GET" data-turbo="false" onsubmit="setTimeout(closePaymentsExportModal, 250)" class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <button type="button" id="pay-fmt-excel" onclick="setPaymentsExportFormat('excel')" class="py-2 rounded-lg text-xs font-bold transition-all cursor-pointer">📊 Excel (.xlsx)</button>
+                <button type="button" id="pay-fmt-pdf" onclick="setPaymentsExportFormat('pdf')" class="py-2 rounded-lg text-xs font-bold transition-all cursor-pointer">📄 PDF (Imprimible)</button>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Atleta / CI</label>
+                <input type="text" name="search" id="exp-pay-search" placeholder="Dejar vacío para todos..."
+                       class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">Mes</label>
+                        <button type="button" onclick="document.getElementById('exp-pay-mes').value=''" class="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">Todos los meses</button>
+                    </div>
+                    <input type="month" name="mes" id="exp-pay-mes"
+                           class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Método de Pago</label>
+                    <select name="metodo" id="exp-pay-metodo" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos</option>
+                        <option value="efectivo">💵 Efectivo</option>
+                        <option value="qr">📱 QR</option>
+                        <option value="tarjeta">💳 Tarjeta</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Concepto</label>
+                    <select name="concepto" id="exp-pay-concepto" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos</option>
+                        <option value="mensualidad">Mensualidad</option>
+                        <option value="articulo_deportivo">Artículo Deportivo</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Categoría</label>
+                    <select name="category_id" id="exp-pay-category" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todas</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}">{{ $cat->nombre }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Estado del Pago</label>
+                <select name="estado_pago" id="exp-pay-estado" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Todos</option>
+                    <option value="pagado">Pagado</option>
+                    <option value="pendiente">Pendiente</option>
+                    <option value="devuelto">Devuelto</option>
+                </select>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                <button type="button" onclick="resetPaymentsExportFilters()" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Limpiar filtros (Todo)</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closePaymentsExportModal()" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">Cancelar</button>
+                    <button type="submit" id="exportPaymentsSubmit" class="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer">
+                        Descargar Excel
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function setPaymentsExportFormat(fmt) {
+    const form = document.getElementById('exportPaymentsForm');
+    const btnExcel = document.getElementById('pay-fmt-excel');
+    const btnPdf = document.getElementById('pay-fmt-pdf');
+    const submit = document.getElementById('exportPaymentsSubmit');
+    const title = document.getElementById('exportPaymentsTitle');
+
+    if (fmt === 'pdf') {
+        form.action = "{{ route('payments.export.pdf') }}";
+        title.textContent = 'Exportar Pagos a PDF';
+        btnPdf.className = 'py-2 rounded-lg text-xs font-bold bg-red-600 text-white shadow-sm transition-all cursor-pointer';
+        btnExcel.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition-all cursor-pointer';
+        submit.className = 'px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer';
+        submit.textContent = 'Descargar PDF';
+    } else {
+        form.action = "{{ route('payments.export.excel') }}";
+        title.textContent = 'Exportar Pagos a Excel';
+        btnExcel.className = 'py-2 rounded-lg text-xs font-bold bg-green-600 text-white shadow-sm transition-all cursor-pointer';
+        btnPdf.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition-all cursor-pointer';
+        submit.className = 'px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer';
+        submit.textContent = 'Descargar Excel';
+    }
+}
+
+function openPaymentsExportModal(fmt) {
+    const srcForm = document.getElementById('filtros-form');
+    if (srcForm) {
+        const fd = new FormData(srcForm);
+        const map = {
+            search: 'exp-pay-search',
+            mes: 'exp-pay-mes',
+            metodo: 'exp-pay-metodo',
+            concepto: 'exp-pay-concepto',
+            category_id: 'exp-pay-category',
+            estado_pago: 'exp-pay-estado'
+        };
+        Object.entries(map).forEach(([key, id]) => {
+            const el = document.getElementById(id);
+            if (el) el.value = fd.get(key) || '';
+        });
+    }
+    setPaymentsExportFormat(fmt || 'excel');
+    document.getElementById('exportPaymentsModal').classList.remove('hidden');
+}
+
+function closePaymentsExportModal() {
+    document.getElementById('exportPaymentsModal').classList.add('hidden');
+}
+
+function resetPaymentsExportFilters() {
+    ['exp-pay-search', 'exp-pay-mes', 'exp-pay-metodo', 'exp-pay-concepto', 'exp-pay-category', 'exp-pay-estado']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+}
+</script>
+
+<script>
+(function() {
+    function initPaymentsLiveSearch() {
+        const form = document.getElementById('filtros-form');
+        const searchInput = document.getElementById('payments-search-input');
+        const clearBtn = document.getElementById('payments-search-clear');
+        const spinner = document.getElementById('payments-search-spinner');
+        const resultsBox = document.getElementById('payments-live-results');
+        if (!form || !searchInput || !resultsBox || form.dataset.liveInit === 'true') return;
+        form.dataset.liveInit = 'true';
+
+        let debounceTimer = null;
+        let controller = null;
+
+        function toggleClearBtn() {
+            if (!clearBtn) return;
+            clearBtn.classList.toggle('hidden', searchInput.value.trim().length === 0);
+        }
+
+        function fetchLiveResults() {
+            if (controller) controller.abort();
+            controller = new AbortController();
+
+            const params = new URLSearchParams(new FormData(form));
+            const url = `${form.action}?${params.toString()}`;
+
+            if (spinner) spinner.classList.remove('hidden');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            resultsBox.classList.add('opacity-60');
+
+            fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                signal: controller.signal
+            })
+            .then(r => r.text())
+            .then(html => {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const fresh = doc.getElementById('payments-live-results');
+                if (fresh) {
+                    resultsBox.innerHTML = fresh.innerHTML;
+                    window.history.replaceState({}, '', url);
+                }
+            })
+            .catch(err => {
+                if (err.name !== 'AbortError') console.error(err);
+            })
+            .finally(() => {
+                if (spinner) spinner.classList.add('hidden');
+                resultsBox.classList.remove('opacity-60');
+                toggleClearBtn();
+            });
+        }
+
+        searchInput.addEventListener('input', () => {
+            toggleClearBtn();
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(fetchLiveResults, 250);
+        });
+
+        form.querySelectorAll('.payments-live-filter').forEach(el => {
+            el.addEventListener('change', fetchLiveResults);
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                searchInput.focus();
+                toggleClearBtn();
+                fetchLiveResults();
+            });
+        }
+    }
+
+    initPaymentsLiveSearch();
+    document.addEventListener('turbo:load', initPaymentsLiveSearch);
+})();
+</script>
 @endsection

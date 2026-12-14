@@ -3,10 +3,15 @@
 @section('title', 'Planificaciones Semanales')
 
 @section('content')
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-    <div class="flex items-center space-x-4 w-full sm:w-auto">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+        <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Planificaciones Semanales</h1>
+        <p class="text-sm text-slate-500 mt-1">Documentos y cronogramas de entrenamiento por categoría</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
         <form action="{{ route('trainings.index') }}" method="GET" class="w-full sm:w-auto">
-            <select name="category_id" onchange="this.form.submit()" class="block w-full sm:w-64 px-4 py-2.5 border border-slate-200 rounded-xl bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all">
+            <select name="category_id" onchange="this.form.submit()" class="olympic-input block w-full sm:w-56 px-3 text-sm text-slate-700 font-medium cursor-pointer">
                 <option value="">Todas las categorías</option>
                 @foreach($categories as $category)
                     <option value="{{ $category->id }}" {{ request('category_id') == $category->id ? 'selected' : '' }}>
@@ -15,16 +20,16 @@
                 @endforeach
             </select>
         </form>
-    </div>
 
-    @if(auth()->user()->hasRole('Admin') || auth()->user()->hasRole('SuperAdmin') || auth()->user()->hasRole('Coach'))
-    <x-admin.button onclick="window.location.href='{{ route('trainings.create') }}'" class="w-full sm:w-auto justify-center">
-        <svg class="mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-        </svg>
-        Nueva Planificación
-    </x-admin.button>
-    @endif
+        @if(auth()->user()->hasRole('Admin') || auth()->user()->hasRole('SuperAdmin') || auth()->user()->hasRole('Coach'))
+        <x-admin.button onclick="window.location.href='{{ route('trainings.create') }}'" variant="danger" class="w-full sm:w-auto justify-center">
+            <svg class="mr-1.5 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Nueva Planificación
+        </x-admin.button>
+        @endif
+    </div>
 </div>
 
 @if(session('success'))

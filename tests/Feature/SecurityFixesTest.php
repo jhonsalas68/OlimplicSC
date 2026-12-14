@@ -259,10 +259,311 @@ class SecurityFixesTest extends TestCase
         ]);
 
         $this->actingAs($admin)->delete(route('payments.destroy', $payment))->assertRedirect(route('payments.index'));
-        $this->assertDatabaseMissing('payments', ['id' => $payment->id]);
+        $this->assertSoftDeleted('payments', ['id' => $payment->id]);
         $this->assertDatabaseHas('activity_logs', [
             'user_id' => $admin->id,
             'action' => 'eliminacion_pago',
         ]);
+    }
+
+    public function test_user_can_change_own_password_with_current_password_verification(): void
+    {
+        $this->seedRoles();
+        $super = User::create([
+            'name' => 'Super Rotate',
+            'username' => 'superrot',
+            'email' => 'superrot@test.com',
+            'password' => bcrypt('oldpassword123'),
+            'is_active' => true,
+        ]);
+        $super->assignRole('SuperAdmin');
+
+        // Wrong current password rejected
+        $this->actingAs($super)->put(route('profile.password.update'), [
+            'current_password' => 'wrongpass',
+            'password' => 'newstrongpass123',
+            'password_confirmation' => 'newstrongpass123',
+        ])->assertSessionHasErrors(['current_password']);
+
+        // Correct current password succeeds and logs activity
+        $this->actingAs($super)->put(route('profile.password.update'), [
+            'current_password' => 'oldpassword123',
+            'password' => 'newstrongpass123',
+            'password_confirmation' => 'newstrongpass123',
+        ])->assertSessionHas('success');
+
+        $super->refresh();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('newstrongpass123', $super->password));
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $super->id,
+            'action' => 'cambio_contrasena',
+        ]);
+    }
+
+    public function test_database_backup_mail_supports_raw_sql_string_attachment(): void
+    {
+        $mail = new \App\Mail\DatabaseBackupMail('backup_test.sql', "-- SQL\nINSERT INTO \"users\" VALUES (1);\n");
+        $attachments = $mail->attachments();
+        $this->assertCount(1, $attachments);
+    }
+
+    public function test_user_search_respects_role_filter(): void
+    {
+        $this->seedRoles();
+        $adminRole = Role::where('name', 'Admin')->first();
+        $coachRole = Role::where('name', 'Coach')->first();
+
+        $admin = User::create([
+            'name' => 'Carlos Admin',
+            'username' => 'carlosadmin',
+            'email' => 'carlos.admin@test.com',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $admin->assignRole($adminRole);
+
+        $coach = User::create([
+            'name' => 'Carlos Coach',
+            'username' => 'carloscoach',
+            'email' => 'carlos.coach@test.com',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $coach->assignRole($coachRole);
+
+        $response = $this->actingAs($admin)->get(route('users.index', [
+            'role_id' => $coachRole->id,
+            'search' => 'Carlos',
+        ]));
+
+        $response->assertStatus(200);
+        $response->assertSee('carlos.coach@test.com');
+        $response->assertDontSee('carlos.admin@test.com');
+    }
+
+    public function test_admin_can_reset_coach_password_to_ci_but_not_peer_admin(): void
+    {
+        $this->seedRoles();
+        $admin = User::create([
+            'name' => 'Admin One',
+            'username' => 'adminone',
+            'email' => 'adminone@test.com',
+            'ci' => '1111111',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $admin->assignRole('Admin');
+
+        $peerAdmin = User::create([
+            'name' => 'Admin Two',
+            'username' => 'admintwo',
+            'email' => 'admintwo@test.com',
+            'ci' => '2222222',
+            'password' => bcrypt('secretpeer'),
+            'is_active' => true,
+        ]);
+        $peerAdmin->assignRole('Admin');
+
+        $coach = User::create([
+            'name' => 'Coach Reset',
+            'username' => 'coachreset',
+            'email' => 'coachreset@test.com',
+            'ci' => '88776655',
+            'password' => bcrypt('forgottenpass'),
+            'is_active' => true,
+        ]);
+        $coach->assignRole('Coach');
+
+        // Admin can reset Coach password to CI
+        $this->actingAs($admin)->post(route('users.reset-password', $coach))->assertSessionHas('success');
+        $coach->refresh();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('88776655', $coach->password));
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => 'restablecimiento_contrasena',
+        ]);
+
+        // Admin cannot reset peer Admin password
+        $this->actingAs($admin)->post(route('users.reset-password', $peerAdmin))->assertSessionHas('error');
+        $peerAdmin->refresh();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('secretpeer', $peerAdmin->password));
+    }
+
+    public function test_dashboard_shows_upcoming_birthdays_and_cierre_caja_works(): void
+    {
+        $this->seedRoles();
+        $cat = Category::create(['nombre' => 'Sub 15', 'edad_min' => 10, 'edad_max' => 15]);
+        $inThreeDays = now()->addDays(3);
+        $athlete = Athlete::create([
+            'nombre' => 'Lucia',
+            'apellido_paterno' => 'Rojas',
+            'ci' => '3322114',
+            'fecha_nacimiento' => $inThreeDays->copy()->subYears(14)->format('Y-m-d'),
+            'category_id' => $cat->id,
+            'genero' => 'Femenino',
+            'telefono_padre' => '70012345',
+        ]);
+
+        $admin = User::create([
+            'name' => 'Admin Caja',
+            'username' => 'admincaja',
+            'email' => 'caja@test.com',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $admin->assignRole('Admin');
+
+        Payment::create([
+            'athlete_id' => $athlete->id,
+            'concepto' => 'mensualidad',
+            'mes_correspondiente' => now()->format('Y-m'),
+            'monto' => 250,
+            'metodo_pago' => 'efectivo',
+            'estado_pago' => 'pagado',
+            'cobrado_por' => $admin->id,
+        ]);
+
+        // Dashboard shows upcoming birthday with category and age turning
+        $dash = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $dash->assertStatus(200);
+        $dash->assertSee('Lucia Rojas');
+        $dash->assertSee('Sub 15');
+        $dash->assertSee('14 años');
+
+        // Daily Cash Closing shows totals and cobrador breakdown
+        $cierre = $this->actingAs($admin)->get(route('admin.reports.cierre-caja', ['fecha' => now()->toDateString()]));
+        $cierre->assertStatus(200);
+        $cierre->assertSee('250.00');
+        $cierre->assertSee('Admin Caja');
+    }
+
+    public function test_superadmin_can_restore_and_force_delete_from_papelera(): void
+    {
+        $this->seedRoles();
+        $cat = Category::create(['nombre' => 'Sub 15', 'edad_min' => 10, 'edad_max' => 15]);
+        $athlete = Athlete::create([
+            'nombre' => 'Diego',
+            'apellido_paterno' => 'Vargas',
+            'ci' => '6655443',
+            'fecha_nacimiento' => '2012-06-10',
+            'category_id' => $cat->id,
+            'genero' => 'Masculino',
+        ]);
+        $super = User::create([
+            'name' => 'Super Trash',
+            'username' => 'supertrash',
+            'email' => 'supertrash@test.com',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $super->assignRole('SuperAdmin');
+
+        // Soft delete athlete
+        $this->actingAs($super)->delete(route('athletes.destroy', $athlete))->assertRedirect(route('athletes.index'));
+        $this->assertSoftDeleted('athletes', ['id' => $athlete->id]);
+
+        // Visible in Papelera
+        $this->actingAs($super)->get(route('superadmin.papelera.index'))
+            ->assertStatus(200)
+            ->assertSee('Diego Vargas');
+
+        // Restore athlete
+        $this->actingAs($super)->post(route('superadmin.papelera.athletes.restore', $athlete->id))
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('athletes', ['id' => $athlete->id, 'deleted_at' => null]);
+
+        // Soft delete again and force delete permanently
+        $this->actingAs($super)->delete(route('athletes.destroy', $athlete));
+        $this->actingAs($super)->delete(route('superadmin.papelera.athletes.force-delete', $athlete->id))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('athletes', ['id' => $athlete->id]);
+    }
+
+    public function test_all_pdf_and_excel_exports_work_with_filters(): void
+    {
+        $this->seedRoles();
+        $cat = Category::create(['nombre' => 'Juvenil', 'edad_min' => 15, 'edad_max' => 18]);
+        $super = User::create([
+            'name' => 'Super Export',
+            'username' => 'superexport',
+            'email' => 'superexport@test.com',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $super->assignRole('SuperAdmin');
+
+        $athlete = Athlete::create([
+            'nombre' => 'Lucia',
+            'apellido_paterno' => 'Mendez',
+            'ci' => '9988776',
+            'fecha_nacimiento' => '2009-05-15',
+            'category_id' => $cat->id,
+            'genero' => 'Femenino',
+            'habilitado_booleano' => true,
+            'tiene_seguro' => true,
+        ]);
+
+        Payment::create([
+            'athlete_id' => $athlete->id,
+            'concepto' => 'mensualidad',
+            'descripcion' => 'Mensualidad actual',
+            'mes_correspondiente' => now()->format('Y-m'),
+            'monto' => 180,
+            'metodo_pago' => 'qr',
+            'estado_pago' => 'pagado',
+            'registrado_por' => $super->id,
+        ]);
+
+        // 1. Athletes Excel & PDF (with filters)
+        $r1 = $this->actingAs($super)->get(route('athletes.export', ['category_id' => $cat->id, 'genero' => 'Femenino', 'estado' => '1']));
+        $r1->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml', (string) $r1->headers->get('content-type'));
+
+        $r2 = $this->actingAs($super)->get(route('athletes.export.pdf', ['category_id' => $cat->id, 'search' => 'lucia']));
+        $r2->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $r2->headers->get('content-type'));
+
+        // 2. Payments Excel & PDF (with filters & with empty mes = all months)
+        $r3 = $this->actingAs($super)->get(route('payments.export.excel', ['mes' => '', 'metodo' => 'qr', 'category_id' => $cat->id]));
+        $r3->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml', (string) $r3->headers->get('content-type'));
+
+        $r4 = $this->actingAs($super)->get(route('payments.export.pdf', ['mes' => now()->format('Y-m'), 'search' => 'lucia']));
+        $r4->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $r4->headers->get('content-type'));
+
+        // 3. Reports Excel, PDF & Cierre de Caja PDF
+        $r5 = $this->actingAs($super)->get(route('admin.reports.export.excel', ['rango' => 'mes', 'metodo' => 'qr', 'category_id' => $cat->id]));
+        $r5->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml', (string) $r5->headers->get('content-type'));
+
+        $r6 = $this->actingAs($super)->get(route('admin.reports.export.pdf', ['rango' => 'mes', 'concepto' => 'mensualidad']));
+        $r6->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $r6->headers->get('content-type'));
+
+        $r7 = $this->actingAs($super)->get(route('admin.reports.cierre-caja.pdf', ['fecha' => now()->format('Y-m-d')]));
+        $r7->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $r7->headers->get('content-type'));
+
+        // 4. SuperAdmin Exports (Atletas, Pagos, Usuarios — filtered)
+        $r8 = $this->actingAs($super)->get(route('superadmin.export.atletas.excel', ['category_id' => $cat->id, 'estado' => '1']));
+        $r8->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml', (string) $r8->headers->get('content-type'));
+
+        $r9 = $this->actingAs($super)->get(route('superadmin.export.atletas.pdf', ['genero' => 'Femenino']));
+        $r9->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $r9->headers->get('content-type'));
+
+        $r10 = $this->actingAs($super)->get(route('superadmin.export.pagos.excel', ['metodo' => 'qr']));
+        $r10->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml', (string) $r10->headers->get('content-type'));
+
+        $r11 = $this->actingAs($super)->get(route('superadmin.export.pagos.pdf', ['concepto' => 'mensualidad']));
+        $r11->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $r11->headers->get('content-type'));
+
+        $r12 = $this->actingAs($super)->get(route('superadmin.export.usuarios.excel', ['is_active' => '1']));
+        $r12->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml', (string) $r12->headers->get('content-type'));
     }
 }

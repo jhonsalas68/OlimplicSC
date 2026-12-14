@@ -3,108 +3,218 @@
 @section('title', 'Atletas')
 
 @section('content')
-<div class="mb-8">
-    <h1 class="text-3xl font-black text-slate-800 tracking-tight leading-tight">Atletas</h1>
-    <p class="text-slate-500 mt-2">Gestión completa de atletas del sistema</p>
-</div>
-
-<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 mb-10">
-    <div class="flex items-center w-full lg:w-auto">
-        <form action="{{ route('athletes.index') }}" method="GET" id="filter-form" class="flex flex-col lg:flex-row flex-wrap items-center gap-3 w-full">
-            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <div class="relative group w-full sm:w-64">
-                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <svg class="h-5 w-5 text-slate-400 group-hover:text-blue-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </div>
-                    <input type="text" name="search" value="{{ request('search') }}"
-                           class="block w-full pl-12 pr-4 py-3 border border-slate-200 rounded-2xl leading-5 bg-white placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 sm:text-sm transition-all shadow-sm"
-                           placeholder="Buscar por nombre o DNI...">
-                </div>
-                <button type="submit" class="inline-flex items-center justify-center px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest rounded-2xl transition-all shadow-lg shadow-blue-200/50">
-                    Buscar
-                </button>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <select name="category_id" onchange="this.form.submit()"
-                        class="block w-full sm:w-40 px-4 py-3 border border-slate-200 rounded-2xl leading-5 bg-white text-slate-700 font-bold focus:outline-none focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 sm:text-sm transition-all shadow-sm cursor-pointer appearance-none bg-no-repeat bg-[right_1rem_center] bg-[length:1em_1em]"
-                        style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');">
-                    <option value="">Categorías</option>
-                    @foreach($categories as $cat)
-                        <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->nombre }}</option>
-                    @endforeach
-                </select>
-
-                <select name="deuda" onchange="this.form.submit()"
-                        class="block w-full sm:w-40 px-4 py-3 border border-slate-200 rounded-2xl leading-5 bg-white text-slate-700 font-bold focus:outline-none focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 sm:text-sm transition-all shadow-sm cursor-pointer appearance-none bg-no-repeat bg-[right_1rem_center] bg-[length:1em_1em]"
-                        style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');">
-                    <option value="">Mensualidades</option>
-                    <option value="al_dia" {{ request('deuda') === 'al_dia' ? 'selected' : '' }}>Al día</option>
-                    <option value="debe" {{ request('deuda') === 'debe' ? 'selected' : '' }}>Debe</option>
-                </select>
-
-                <select name="genero" onchange="this.form.submit()"
-                        class="block w-full sm:w-36 px-4 py-3 border border-slate-200 rounded-2xl leading-5 bg-white text-slate-700 font-bold focus:outline-none focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 sm:text-sm transition-all shadow-sm cursor-pointer appearance-none bg-no-repeat bg-[right_1rem_center] bg-[length:1em_1em]"
-                        style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');">
-                    <option value="">Género</option>
-                    <option value="Masculino" {{ request('genero') === 'Masculino' ? 'selected' : '' }}>Masculino</option>
-                    <option value="Femenino" {{ request('genero') === 'Femenino' ? 'selected' : '' }}>Femenino</option>
-                </select>
-
-                <select name="tiene_seguro" onchange="this.form.submit()"
-                        class="block w-full sm:w-40 px-4 py-3 border border-slate-200 rounded-2xl leading-5 bg-white text-slate-700 font-bold focus:outline-none focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 sm:text-sm transition-all shadow-sm cursor-pointer appearance-none bg-no-repeat bg-[right_1rem_center] bg-[length:1em_1em]"
-                        style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');">
-                    <option value="">Seguro Médico</option>
-                    <option value="1" {{ request('tiene_seguro') === '1' ? 'selected' : '' }}>Con Seguro</option>
-                    <option value="0" {{ request('tiene_seguro') === '0' ? 'selected' : '' }}>Sin Seguro</option>
-                </select>
-
-                <select name="estado" onchange="this.form.submit()"
-                        class="block w-full sm:w-36 px-4 py-3 border border-slate-200 rounded-2xl leading-5 bg-white text-slate-700 font-bold focus:outline-none focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 sm:text-sm transition-all shadow-sm cursor-pointer appearance-none bg-no-repeat bg-[right_1rem_center] bg-[length:1em_1em]"
-                        style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');">
-                    <option value="">Estado</option>
-                    <option value="1" {{ request('estado') === '1' ? 'selected' : '' }}>Habilitado</option>
-                    <option value="0" {{ request('estado') === '0' ? 'selected' : '' }}>Inhabilitado</option>
-                </select>
-            </div>
-        </form>
+<div>
+{{-- ENCABEZADO + ACCIONES PRINCIPALES --}}
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+    <div>
+        <div class="flex items-center gap-3">
+            <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Atletas</h1>
+            @isset($totalAthletesCount)
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#0F2C59]/8 text-[#0F2C59] text-[11px] font-semibold uppercase tracking-[0.06em] border border-[#0F2C59]/15 tabular-kpi">
+                    {{ $totalAthletesCount }} {{ $totalAthletesCount === 1 ? 'registrado' : 'registrados' }}
+                </span>
+            @endisset
+        </div>
+        <p class="text-sm text-slate-500 mt-1">Gestión completa de atletas del club por categoría</p>
     </div>
 
-    <div class="flex items-center gap-4 w-full lg:w-auto justify-end">
-        <button id="btn-convocados" onclick="exportSelected()" class="hidden flex-1 sm:flex-none inline-flex items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-2xl transition-all shadow-lg shadow-blue-200/50">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+    <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-convocados" type="button" onclick="exportSelected()" style="display: none;"
+                class="tactile-btn items-center justify-center gap-1.5 h-10 px-3.5 bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             Convocatoria (<span id="selected-count">0</span>)
         </button>
 
-        <button onclick="exportToExcel()" class="flex-1 sm:flex-none inline-flex items-center justify-center px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-bold rounded-2xl transition-all shadow-sm hover:shadow-md">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <button type="button" onclick="openAthleteExportModal('excel')"
+                class="tactile-btn inline-flex items-center justify-center gap-1.5 h-10 px-3.5 bg-[#ECFDF5] hover:bg-emerald-100 text-[#065F46] border border-emerald-200/80 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 text-[#10B981]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             Excel
         </button>
 
-        <button onclick="exportToPdf()" class="flex-1 sm:flex-none inline-flex items-center justify-center px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-2xl transition-all shadow-sm hover:shadow-md">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        <button type="button" onclick="openAthleteExportModal('pdf')"
+                class="tactile-btn inline-flex items-center justify-center gap-1.5 h-10 px-3.5 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200/80 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 text-[#DC2626]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
             PDF
         </button>
 
-        <button onclick="document.getElementById('importModal').classList.remove('hidden')" class="flex-1 sm:flex-none inline-flex items-center justify-center px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold rounded-2xl transition-all shadow-sm border border-slate-200">
-            <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <button type="button" onclick="document.getElementById('importModal').classList.remove('hidden')"
+                class="tactile-btn inline-flex items-center justify-center gap-1.5 h-10 px-3.5 bg-white hover:bg-slate-50 text-[#0F2C59] border border-slate-200 text-xs font-semibold rounded-lg shadow-xs whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 text-[#2563EB]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
             Importar
         </button>
 
-        <x-admin.button onclick="window.location.href='{{ route('athletes.create') }}'" class="w-full sm:w-auto justify-center !shadow-lg shadow-red-200/50 !rounded-2xl" variant="danger">
-            <svg class="mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        <a href="{{ route('athletes.create') }}"
+           class="tactile-btn inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-red-600/20 whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
             </svg>
             Nuevo Atleta
-        </x-admin.button>
+        </a>
+    </div>
+</div>
+
+{{-- BARRA UNIFICADA DE BÚSQUEDA Y FILTROS --}}
+<form action="{{ route('athletes.index') }}" method="GET" id="filter-form" class="olympic-surface rounded-2xl p-4 mb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-2 lg:col-span-4">
+            <label for="athlete-search-input" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] mb-1.5">Buscar Atleta</label>
+            <div class="flex gap-2">
+                <div class="relative flex-1">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <input id="athlete-search-input" type="text" name="search" value="{{ request('search') }}"
+                           class="olympic-input block w-full pl-9 pr-3 placeholder-slate-400 text-sm text-slate-800"
+                           placeholder="Nombre, apellido o CI...">
+                </div>
+                <button type="submit" class="tactile-btn h-10 px-4 bg-[#0F2C59] hover:bg-[#1a3e78] text-white text-xs font-semibold rounded-lg shadow-xs cursor-pointer">
+                    Buscar
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] mb-1.5">Categoría</label>
+            <select name="category_id" onchange="this.form.submit()" class="olympic-input block w-full px-3 text-slate-700 text-sm font-medium cursor-pointer">
+                <option value="">Todas</option>
+                @foreach($categories as $cat)
+                    <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->nombre }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] mb-1.5">Mensualidad</label>
+            <select name="deuda" onchange="this.form.submit()" class="olympic-input block w-full px-3 text-slate-700 text-sm font-medium cursor-pointer">
+                <option value="">Todas</option>
+                <option value="al_dia" {{ request('deuda') === 'al_dia' ? 'selected' : '' }}>Al día</option>
+                <option value="debe" {{ request('deuda') === 'debe' ? 'selected' : '' }}>Con deuda</option>
+            </select>
+        </div>
+
+        <div class="lg:col-span-1">
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] mb-1.5">Género</label>
+            <select name="genero" onchange="this.form.submit()" class="olympic-input block w-full px-2.5 text-slate-700 text-sm font-medium cursor-pointer">
+                <option value="">Todos</option>
+                <option value="Masculino" {{ request('genero') === 'Masculino' ? 'selected' : '' }}>Masc.</option>
+                <option value="Femenino" {{ request('genero') === 'Femenino' ? 'selected' : '' }}>Fem.</option>
+            </select>
+        </div>
+
+        <div class="lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] mb-1.5">Seguro Médico</label>
+            <select name="tiene_seguro" onchange="this.form.submit()" class="olympic-input block w-full px-3 text-slate-700 text-sm font-medium cursor-pointer">
+                <option value="">Todos</option>
+                <option value="1" {{ request('tiene_seguro') === '1' ? 'selected' : '' }}>Con Seguro</option>
+                <option value="0" {{ request('tiene_seguro') === '0' ? 'selected' : '' }}>Sin Seguro</option>
+            </select>
+        </div>
+
+        <div class="lg:col-span-1">
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] mb-1.5">Estado</label>
+            <select name="estado" onchange="this.form.submit()" class="olympic-input block w-full px-2.5 text-slate-700 text-sm font-medium cursor-pointer">
+                <option value="">Todos</option>
+                <option value="1" {{ request('estado') === '1' ? 'selected' : '' }}>Hab.</option>
+                <option value="0" {{ request('estado') === '0' ? 'selected' : '' }}>Inhab.</option>
+            </select>
+        </div>
+    </div>
+
+    @if($hasFilters)
+        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500 font-medium">Mostrando resultados filtrados</span>
+            <a href="{{ route('athletes.index') }}" class="font-semibold text-[#DC2626] hover:text-red-700 hover:underline">Limpiar filtros ✕</a>
+        </div>
+    @endif
+</form>
+
+{{-- MODAL DE EXPORTACIÓN CON FILTROS --}}
+<div id="exportAthletesModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeAthleteExportModal()">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <div>
+                <h3 id="exportAthletesTitle" class="text-base font-black text-slate-800 uppercase tracking-tight">Exportar Atletas</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Elige qué atletas incluir antes de descargar</p>
+            </div>
+            <button type="button" onclick="closeAthleteExportModal()" class="text-slate-400 hover:text-slate-600 p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <form id="exportAthletesForm" action="{{ route('athletes.export') }}" method="GET" data-turbo="false" onsubmit="setTimeout(closeAthleteExportModal, 250)" class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <button type="button" id="ath-fmt-excel" onclick="setAthleteExportFormat('excel')" class="py-2 rounded-lg text-xs font-bold transition-all cursor-pointer">📊 Excel (.xlsx)</button>
+                <button type="button" id="ath-fmt-pdf" onclick="setAthleteExportFormat('pdf')" class="py-2 rounded-lg text-xs font-bold transition-all cursor-pointer">📄 PDF (Imprimible)</button>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Buscar (Nombre, Apellido o CI)</label>
+                <input type="text" name="search" id="exp-ath-search" value="{{ request('search') }}" placeholder="Dejar vacío para todos..."
+                       class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Categoría</label>
+                    <select name="category_id" id="exp-ath-category" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todas las categorías</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->id }}" {{ request('category_id') == $category->id ? 'selected' : '' }}>{{ $category->nombre }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Estado de Pago</label>
+                    <select name="deuda" id="exp-ath-deuda" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos</option>
+                        <option value="al_dia" {{ request('deuda') === 'al_dia' ? 'selected' : '' }}>Al Día</option>
+                        <option value="debe" {{ request('deuda') === 'debe' ? 'selected' : '' }}>Con Deuda</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Género</label>
+                    <select name="genero" id="exp-ath-genero" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos</option>
+                        <option value="Masculino" {{ request('genero') === 'Masculino' ? 'selected' : '' }}>Masculino</option>
+                        <option value="Femenino" {{ request('genero') === 'Femenino' ? 'selected' : '' }}>Femenino</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Seguro Médico</label>
+                    <select name="tiene_seguro" id="exp-ath-seguro" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos</option>
+                        <option value="1" {{ request('tiene_seguro') === '1' ? 'selected' : '' }}>Con Seguro</option>
+                        <option value="0" {{ request('tiene_seguro') === '0' ? 'selected' : '' }}>Sin Seguro</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Habilitación</label>
+                <select name="estado" id="exp-ath-estado" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Todos</option>
+                    <option value="1" {{ request('estado') === '1' ? 'selected' : '' }}>Solo Habilitados</option>
+                    <option value="0" {{ request('estado') === '0' ? 'selected' : '' }}>Solo Inhabilitados</option>
+                </select>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                <button type="button" onclick="resetAthleteExportFilters()" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Limpiar filtros (Todo)</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeAthleteExportModal()" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">Cancelar</button>
+                    <button type="submit" id="exportAthletesSubmit" class="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer">
+                        Descargar Excel
+                    </button>
+                </div>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -152,64 +262,113 @@
 @endif
 
 @if(!$hasFilters)
-    {{-- MODO DASHBOARD / WIDGETS --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 mb-12">
+    {{-- MODO DASHBOARD / TARJETAS POR CATEGORÍA (SISTEMA DE DISEÑO OLYMPIC SC - STITCH) --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-10">
         @foreach($athletesByCategory as $group)
-            <div onclick="window.location.href='{{ route('athletes.index', ['category_id' => $group['category']->id]) }}'"
-                 class="group bg-white rounded-[2.5rem] border border-slate-100 p-8 shadow-2xl shadow-slate-200/40 hover:shadow-blue-200/50 transition-all cursor-pointer overflow-hidden relative border-b-4 border-b-blue-600">
-                
-                <div class="absolute -right-8 -top-8 w-40 h-40 bg-blue-50 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-500 scale-75 group-hover:scale-100"></div>
+            @php
+                $totalCat = max(1, (int) $group['total']);
+                $habCat = (int) ($group['habilitados'] ?? 0);
+                $inhabCat = max(0, (int) $group['total'] - $habCat);
+                $pctHab = (int) round(($habCat / $totalCat) * 100);
+            @endphp
+            <a href="{{ route('athletes.index', ['category_id' => $group['category']->id]) }}"
+               class="tactile-card olympic-surface group rounded-2xl flex flex-col justify-between">
+                {{-- Franja ejecutiva superior --}}
+                <div class="h-1 w-full bg-gradient-to-r from-[#0F2C59] via-[#2563EB] to-[#DC2626]"></div>
 
-                <div class="relative z-10">
-                    <div class="flex items-start justify-between mb-8">
-                        <div class="w-16 h-16 bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-blue-200 group-hover:rotate-6 transition-transform">
-                            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                            </svg>
+                <div class="p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl bg-[#0F2C59] flex items-center justify-center text-white shadow-sm shrink-0 group-hover:bg-[#2563EB] transition-colors">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="font-display text-lg font-bold text-[#0F2C59] group-hover:text-[#2563EB] transition-colors leading-snug">
+                                        {{ $group['category']->nombre }}
+                                    </h3>
+                                    <div class="flex items-center gap-1.5 mt-0.5">
+                                        <span class="w-3.5 h-0.5 bg-[#DC2626] rounded-full"></span>
+                                        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-[0.06em]">
+                                            {{ $group['category']->edad_min }}–{{ $group['category']->edad_max }} años
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="text-right shrink-0">
+                                <span class="tabular-kpi text-[32px] font-bold text-[#0F2C59] leading-none">{{ $group['total'] }}</span>
+                                <span class="block text-[11px] font-semibold text-slate-400 uppercase tracking-[0.06em] mt-1">
+                                    {{ $group['total'] === 1 ? 'Atleta' : 'Atletas' }}
+                                </span>
+                            </div>
                         </div>
-                        <div class="text-right">
-                            <span class="text-4xl font-black text-slate-900 tracking-tighter">{{ $group['total'] }}</span>
-                            <span class="block text-[10px] font-black text-slate-400 uppercase tracking-widest">Atletas</span>
+
+                        {{-- Barra de habilitación + chips semánticos --}}
+                        <div class="mt-5">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] text-[11px] font-semibold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                                        {{ $habCat }} {{ $habCat === 1 ? 'habilitado' : 'habilitados' }}
+                                    </span>
+                                    @if($inhabCat > 0)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                                            {{ $inhabCat }} inhabilitado{{ $inhabCat === 1 ? '' : 's' }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <span class="tabular-kpi text-[11px] font-semibold text-slate-400">{{ $pctHab }}%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-[#10B981] rounded-full transition-all duration-300" style="width: {{ $pctHab }}%"></div>
+                            </div>
                         </div>
                     </div>
-                    
-                    <h3 class="text-2xl font-black text-slate-800 tracking-tight leading-none group-hover:text-blue-600 transition-colors">{{ $group['category']->nombre }}</h3>
-                    <div class="flex items-center gap-2 mt-2">
-                        <span class="w-10 h-1 bg-red-600 rounded-full"></span>
-                        <p class="text-slate-400 font-bold text-[10px] uppercase tracking-[0.2em]">{{ $group['category']->edad_min }}-{{ $group['category']->edad_max }} AÑOS</p>
-                    </div>
 
-                    <div class="mt-10 flex items-center justify-between">
-                        <div class="flex -space-x-3 overflow-hidden">
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <div class="flex items-center -space-x-2">
                             @foreach($group['athletes'] as $athlete)
-                                <div class="inline-block h-10 w-10 rounded-full ring-4 ring-white bg-slate-100 overflow-hidden">
+                                <div title="{{ trim($athlete->nombre . ' ' . $athlete->apellido_paterno) }}"
+                                     class="inline-flex h-8 w-8 rounded-full ring-2 ring-white bg-[#0F2C59]/8 overflow-hidden items-center justify-center">
                                     @if($athlete->foto)
-                                        <img src="{{ str_starts_with($athlete->foto, 'http') ? $athlete->foto : asset('storage/'.$athlete->foto) }}" class="h-full w-full object-cover">
+                                        <img src="{{ str_starts_with($athlete->foto, 'http') ? $athlete->foto : asset('storage/'.$athlete->foto) }}"
+                                             alt="{{ $athlete->nombre }}"
+                                             class="h-full w-full object-cover">
                                     @else
-                                        <div class="h-full w-full flex items-center justify-center text-[10px] font-black text-slate-400 uppercase">
-                                            {{ substr($athlete->nombre,0,1) }}
-                                        </div>
+                                        <span class="text-[11px] font-bold text-[#0F2C59] uppercase">
+                                            {{ mb_substr($athlete->nombre, 0, 1) }}{{ mb_substr($athlete->apellido_paterno ?? '', 0, 1) }}
+                                        </span>
                                     @endif
                                 </div>
                             @endforeach
+                            @if($group['total'] > $group['athletes']->count())
+                                <div class="inline-flex h-8 w-8 rounded-full ring-2 ring-white bg-slate-100 items-center justify-center text-[11px] font-semibold text-slate-600 tabular-kpi">
+                                    +{{ $group['total'] - $group['athletes']->count() }}
+                                </div>
+                            @endif
                         </div>
-                        
-                        <div class="flex items-center text-blue-600 font-black text-[10px] uppercase tracking-widest gap-1 group-hover:translate-x-1 transition-transform">
+
+                        <span class="inline-flex items-center gap-1 text-[#2563EB] group-hover:text-[#0F2C59] text-xs font-semibold transition-colors">
                             Gestionar
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
-                        </div>
+                            <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                        </span>
                     </div>
                 </div>
-            </div>
+            </a>
         @endforeach
 
-        <div onclick="window.location.href='{{ route('athletes.create') }}'"
-             class="group border-4 border-dashed border-slate-100 rounded-[2.5rem] p-8 flex flex-col items-center justify-center text-center hover:border-blue-200 hover:bg-blue-50/30 transition-all cursor-pointer">
-            <div class="w-16 h-16 bg-slate-50 text-slate-300 rounded-2xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-all duration-500 mb-4 shadow-sm group-hover:shadow-blue-200">
-                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+        {{-- Tarjeta para registrar nuevo atleta --}}
+        <a href="{{ route('athletes.create') }}"
+           class="tactile-card group rounded-2xl border-2 border-dashed border-slate-200 hover:border-[#2563EB] bg-white/70 hover:bg-blue-50/30 p-6 flex flex-col items-center justify-center text-center min-h-[215px]">
+            <div class="w-11 h-11 rounded-xl bg-slate-100 text-[#0F2C59] flex items-center justify-center group-hover:bg-[#DC2626] group-hover:text-white transition-colors mb-3">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
             </div>
-            <h4 class="text-sm font-black text-slate-400 uppercase tracking-widest group-hover:text-blue-900 transition-colors">Nuevo Atleta</h4>
-        </div>
+            <h4 class="font-display text-sm font-bold text-[#0F2C59]">Registrar Nuevo Atleta</h4>
+            <p class="text-xs text-slate-500 mt-1">Agregar ficha y documentos al club</p>
+        </a>
     </div>
 @else
     {{-- MODO TABLA / GESTIÓN --}}
@@ -299,10 +458,31 @@
                         Al Día
                     </span>
                 @else
-                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-red-50 text-red-600 border border-red-100 shadow-sm">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
-                        Debe
-                    </span>
+                    @php
+                        $rawPhone = $athlete->telefono_padre ?: ($athlete->telefono ?: $athlete->contacto_telefono);
+                        $digits = preg_replace('/\D+/', '', (string) $rawPhone);
+                        $waPhone = (strlen($digits) >= 7) ? (str_starts_with($digits, '591') ? $digits : '591' . $digits) : null;
+                        $mesNombre = ucfirst(now()->translatedFormat('F Y'));
+                        $saludo = $athlete->nombre_padre ? trim($athlete->nombre_padre) : trim($athlete->nombre);
+                        $waMsg = "Hola {$saludo}, le saludamos de Olympic SC. Le recordamos amablemente que la mensualidad de {$athlete->nombre} {$athlete->apellido_paterno} correspondiente a {$mesNombre} se encuentra pendiente. ¡Muchas gracias!";
+                    @endphp
+                    <div class="inline-flex items-center gap-1.5">
+                        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-red-50 text-red-600 border border-red-100 shadow-sm">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
+                            Debe
+                        </span>
+                        @if($waPhone)
+                            <a href="https://wa.me/{{ $waPhone }}?text={{ urlencode($waMsg) }}"
+                               target="_blank" rel="noopener noreferrer"
+                               title="Enviar recordatorio de pago por WhatsApp"
+                               class="inline-flex items-center justify-center p-1.5 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-colors shadow-sm">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                                    <path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.554 4.118 1.528 5.855L.057 23.882l6.186-1.443A11.945 11.945 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.006-1.371l-.36-.214-3.724.868.936-3.42-.235-.372A9.818 9.818 0 1112 21.818z"/>
+                                </svg>
+                            </a>
+                        @endif
+                    </div>
                 @endif
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -350,15 +530,19 @@
     </x-slot>
 </x-admin.table>
 @endif
+</div>
 
 <script>
-document.getElementById('select-all').addEventListener('change', function() {
-    const checked = this.checked;
-    document.querySelectorAll('.athlete-checkbox').forEach(cb => {
-        cb.checked = checked;
+const selectAllEl = document.getElementById('select-all');
+if (selectAllEl) {
+    selectAllEl.addEventListener('change', function() {
+        const checked = this.checked;
+        document.querySelectorAll('.athlete-checkbox').forEach(cb => {
+            cb.checked = checked;
+        });
+        updateSelectedCount();
     });
-    updateSelectedCount();
-});
+}
 
 document.querySelectorAll('.athlete-checkbox').forEach(cb => {
     cb.addEventListener('change', updateSelectedCount);
@@ -366,23 +550,48 @@ document.querySelectorAll('.athlete-checkbox').forEach(cb => {
 
 function updateSelectedCount() {
     const selected = document.querySelectorAll('.athlete-checkbox:checked').length;
-    document.getElementById('selected-count').textContent = selected;
-    document.getElementById('btn-convocados').classList.toggle('hidden', selected === 0);
+    const countEl = document.getElementById('selected-count');
+    const btn = document.getElementById('btn-convocados');
+    if (countEl) countEl.textContent = selected;
+    if (btn) btn.style.display = selected === 0 ? 'none' : 'inline-flex';
 }
 
-function exportToExcel() { 
-    const urlParams = new URLSearchParams(window.location.search);
-    window.location.href = "{{ route('athletes.export') }}?" + urlParams.toString(); 
+function setAthleteExportFormat(fmt) {
+    const form = document.getElementById('exportAthletesForm');
+    const btnExcel = document.getElementById('ath-fmt-excel');
+    const btnPdf = document.getElementById('ath-fmt-pdf');
+    const submit = document.getElementById('exportAthletesSubmit');
+    const title = document.getElementById('exportAthletesTitle');
+
+    if (fmt === 'pdf') {
+        form.action = "{{ route('athletes.export.pdf') }}";
+        title.textContent = 'Exportar Atletas a PDF';
+        btnPdf.className = 'py-2 rounded-lg text-xs font-bold bg-red-600 text-white shadow-sm transition-all cursor-pointer';
+        btnExcel.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition-all cursor-pointer';
+        submit.className = 'px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer';
+        submit.textContent = 'Descargar PDF';
+    } else {
+        form.action = "{{ route('athletes.export') }}";
+        title.textContent = 'Exportar Atletas a Excel';
+        btnExcel.className = 'py-2 rounded-lg text-xs font-bold bg-green-600 text-white shadow-sm transition-all cursor-pointer';
+        btnPdf.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition-all cursor-pointer';
+        submit.className = 'px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer';
+        submit.textContent = 'Descargar Excel';
+    }
 }
 
-function exportToPdf() { 
-    const urlParams = new URLSearchParams(window.location.search);
-    const link = document.createElement('a');
-    link.href = "{{ route('athletes.export.pdf') }}?" + urlParams.toString();
-    link.setAttribute('data-turbo', 'false');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+function openAthleteExportModal(fmt) {
+    setAthleteExportFormat(fmt || 'excel');
+    document.getElementById('exportAthletesModal').classList.remove('hidden');
+}
+
+function closeAthleteExportModal() {
+    document.getElementById('exportAthletesModal').classList.add('hidden');
+}
+
+function resetAthleteExportFilters() {
+    ['exp-ath-search', 'exp-ath-category', 'exp-ath-deuda', 'exp-ath-genero', 'exp-ath-seguro', 'exp-ath-estado']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
 }
 
 function exportSelected() {

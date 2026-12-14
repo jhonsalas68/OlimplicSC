@@ -96,28 +96,32 @@
 
 <script>
 function notificationHandler() {
+    const cache = window.__olimpicNotifCache || { notifications: [], count: 0, fetchedAt: 0 };
     return {
         open: false,
-        notifications: [],
-        count: 0,
-        interval: null,
+        notifications: cache.notifications,
+        count: cache.count,
         init() {
-            this.fetchNotifications();
-            // Evitar duplicación de intervalos al navegar con Turbo
-            if (this.interval) clearInterval(this.interval);
-            this.interval = setInterval(() => {
+            // Reutilizar caché de 30s al navegar con Turbo para no hacer peticiones extra en cada clic
+            if (Date.now() - cache.fetchedAt > 30000) {
+                setTimeout(() => this.fetchNotifications(), 150);
+            }
+            if (window.__olimpicNotifInterval) clearInterval(window.__olimpicNotifInterval);
+            window.__olimpicNotifInterval = setInterval(() => {
                 if (!this.open) this.fetchNotifications();
             }, 60000);
-        },
-        destroy() {
-            if (this.interval) clearInterval(this.interval);
         },
         fetchNotifications() {
             fetch('{{ route('notifications.index') }}')
                 .then(res => res.json())
                 .then(data => {
-                    this.notifications = data.notifications;
-                    this.count = data.count;
+                    this.notifications = data.notifications || [];
+                    this.count = data.count || 0;
+                    window.__olimpicNotifCache = {
+                        notifications: this.notifications,
+                        count: this.count,
+                        fetchedAt: Date.now()
+                    };
                 })
                 .catch(err => console.error('Error fetching notifications:', err));
         },

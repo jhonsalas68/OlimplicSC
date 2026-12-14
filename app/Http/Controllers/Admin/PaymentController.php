@@ -153,24 +153,29 @@ class PaymentController extends Controller
 
     private function applyFilters($query, Request $request): void
     {
-        $mes = $request->get('mes', now()->format('Y-m'));
-        if ($mes) {
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
+
+        $mes = $request->has('mes') ? $request->get('mes') : now()->format('Y-m');
+        if ($mes && preg_match('/^\d{4}-\d{2}$/', (string) $mes)) {
             $start = \Carbon\Carbon::createFromFormat('Y-m', $mes)->startOfMonth();
             $end   = \Carbon\Carbon::createFromFormat('Y-m', $mes)->endOfMonth();
             $query->where(fn($q) =>
-                $q->where('mes_correspondiente', 'ilike', $mes . '%')
+                $q->where('mes_correspondiente', $likeOp, $mes . '%')
                   ->orWhereBetween('created_at', [$start, $end])
             );
         }
         if ($request->filled('search')) {
-            $s = $request->search;
+            $s = trim((string) $request->search);
             $query->whereHas('athlete', fn($q) =>
-                $q->where(function($sub) use ($s) {
-                    $sub->where('nombre', 'ilike', "%$s%")
-                        ->orWhere('apellido_paterno', 'ilike', "%$s%")
-                        ->orWhere('apellido_materno', 'ilike', "%$s%")
-                        ->orWhere('ci', 'ilike', "%$s%")
-                        ->orWhereRaw("CONCAT(nombre, ' ', apellido_paterno, ' ', COALESCE(apellido_materno,'')) ILIKE ?", ["%$s%"]);
+                $q->where(function ($sub) use ($s, $likeOp, $driver) {
+                    $sub->where('nombre', $likeOp, "%$s%")
+                        ->orWhere('apellido_paterno', $likeOp, "%$s%")
+                        ->orWhere('apellido_materno', $likeOp, "%$s%")
+                        ->orWhere('ci', $likeOp, "%$s%");
+                    if ($driver === 'pgsql') {
+                        $sub->orWhereRaw("CONCAT(nombre, ' ', apellido_paterno, ' ', COALESCE(apellido_materno,'')) ILIKE ?", ["%$s%"]);
+                    }
                 })
             );
         }

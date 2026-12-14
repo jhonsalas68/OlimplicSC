@@ -3,34 +3,39 @@
 @section('title', 'Reporte de Operaciones')
 
 @section('content')
-<div class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+<div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
     <div>
-        <div class="flex items-center gap-3 mb-2">
-            <div class="p-2 bg-blue-600 rounded-xl shadow-lg shadow-blue-200">
-                <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <div class="flex items-center gap-3 mb-1">
+            <div class="w-10 h-10 bg-[#0F2C59] rounded-xl flex items-center justify-center shadow-sm">
+                <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             </div>
-            <h1 class="text-3xl font-black text-slate-800 tracking-tight">Caja y Reportes</h1>
+            <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Caja y Reportes</h1>
         </div>
-        <p class="text-slate-500 font-medium">Control financiero y registro histórico de ingresos</p>
+        <p class="text-sm text-slate-500">Control financiero y registro histórico de ingresos</p>
     </div>
     
-    <div class="flex flex-wrap items-center gap-3">
-        <a href="{{ route('admin.reports.export.excel', request()->all()) }}" 
-           class="inline-flex items-center px-6 py-3 bg-white text-emerald-600 hover:bg-emerald-50 rounded-2xl text-sm font-black transition-all shadow-xl shadow-slate-200/50 border border-slate-100 group">
-            <svg class="h-5 w-5 mr-2 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+    <div class="flex flex-wrap items-center gap-2">
+        <a href="{{ route('admin.reports.cierre-caja') }}"
+           class="tactile-btn inline-flex items-center h-10 px-4 bg-[#0F2C59] text-white hover:bg-[#1a3e78] rounded-lg text-xs font-semibold shadow-xs">
+            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            Cierre de Caja Diario
+        </a>
+        <button type="button" onclick="openReportsExportModal('excel')"
+           class="tactile-btn inline-flex items-center h-10 px-3.5 bg-[#ECFDF5] text-[#065F46] hover:bg-emerald-100 rounded-lg text-xs font-semibold border border-emerald-200/80 cursor-pointer">
+            <svg class="h-4 w-4 mr-1.5 text-[#10B981]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             Excel
-        </a>
-        <a href="{{ route('admin.reports.export.pdf', request()->all()) }}" data-turbo="false"
-           class="inline-flex items-center px-6 py-3 bg-white text-rose-600 hover:bg-rose-50 rounded-2xl text-sm font-black transition-all shadow-xl shadow-slate-200/50 border border-slate-100 group">
-            <svg class="h-5 w-5 mr-2 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9h1.5m1.5 0H13m-4 4h4m-4 4h4" /></svg>
+        </button>
+        <button type="button" onclick="openReportsExportModal('pdf')"
+           class="tactile-btn inline-flex items-center h-10 px-3.5 bg-rose-50 text-rose-800 hover:bg-rose-100 rounded-lg text-xs font-semibold border border-rose-200/80 cursor-pointer">
+            <svg class="h-4 w-4 mr-1.5 text-[#DC2626]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9h1.5m1.5 0H13m-4 4h4m-4 4h4" /></svg>
             PDF (Imprimible)
-        </a>
+        </button>
     </div>
 </div>
 
 {{-- ── NAVEGACIÓN HISTÓRICA POR MESES ── --}}
-<div class="mb-10">
-    <label class="block text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 ml-1">Historial de Ganancias por Mes</label>
+<div class="mb-8">
+    <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] mb-3">Historial de Ganancias por Mes</label>
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
         @foreach($stats['historial_meses'] as $hm)
             @php
@@ -38,16 +43,16 @@
                 $nombreMes = \Carbon\Carbon::create($hm->anio, $hm->mes, 1)->translatedFormat('F');
             @endphp
             <a href="{{ route('admin.reports.index', ['rango' => 'mes_especifico', 'month' => $hm->mes, 'year' => $hm->anio]) }}"
-               class="group p-4 rounded-3xl transition-all border {{ $esSeleccionado ? 'bg-blue-600 border-blue-600 text-white shadow-xl shadow-blue-200 ring-4 ring-blue-600/10' : 'bg-white border-slate-100 text-slate-600 hover:border-blue-400 hover:shadow-lg hover:shadow-slate-200/50' }}">
+               class="tactile-card group p-4 rounded-2xl border {{ $esSeleccionado ? 'bg-[#0F2C59] border-[#0F2C59] text-white shadow-md' : 'olympic-surface text-slate-600' }}">
                 <div class="flex flex-col">
-                    <span class="text-[10px] font-black uppercase tracking-widest leading-none mb-1 {{ $esSeleccionado ? 'text-blue-200' : 'text-slate-400 group-hover:text-blue-500' }}">{{ $hm->anio }}</span>
-                    <span class="text-lg font-black capitalize leading-tight mb-2">{{ $nombreMes }}</span>
+                    <span class="text-[11px] font-semibold uppercase tracking-[0.06em] leading-none mb-1 {{ $esSeleccionado ? 'text-blue-200' : 'text-slate-400' }}">{{ $hm->anio }}</span>
+                    <span class="font-display text-base font-bold capitalize leading-tight mb-2 {{ $esSeleccionado ? 'text-white' : 'text-[#0F2C59]' }}">{{ $nombreMes }}</span>
                     
-                    <div class="mt-auto pt-2 border-t {{ $esSeleccionado ? 'border-white/20' : 'border-slate-50 group-hover:border-blue-100' }}">
-                        <p class="text-[9px] font-black uppercase tracking-tighter {{ $esSeleccionado ? 'text-blue-100' : 'text-slate-400' }}">
+                    <div class="mt-auto pt-2 border-t {{ $esSeleccionado ? 'border-white/15' : 'border-slate-100' }}">
+                        <p class="text-[10px] font-semibold uppercase tracking-tight {{ $esSeleccionado ? 'text-blue-200' : 'text-slate-400' }}">
                             {{ $hm->total_pagos }} Pagos Realizados
                         </p>
-                        <p class="text-sm font-black {{ $esSeleccionado ? 'text-white' : 'text-emerald-600' }}">
+                        <p class="tabular-kpi text-sm font-bold {{ $esSeleccionado ? 'text-white' : 'text-[#10B981]' }}">
                             Bs. {{ number_format($hm->total_monto, 2) }}
                         </p>
                     </div>
@@ -58,7 +63,7 @@
 </div>
 
 {{-- FILTROS AVANZADOS --}}
-<div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/40 mb-10" x-data="{ rango: '{{ $stats['rango'] }}' }">
+<div class="olympic-surface p-5 rounded-2xl mb-8" x-data="{ rango: '{{ $stats['rango'] }}' }">
     <form method="GET" action="{{ route('admin.reports.index') }}" class="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
         <div>
             <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Modalidad de Filtro</label>
@@ -189,7 +194,7 @@
             <p class="text-[11px] text-slate-400 font-bold mt-1 uppercase">Mostrando registros del periodo seleccionado</p>
         </div>
         <span class="bg-blue-600 text-white text-[10px] font-black px-4 py-1.5 rounded-xl shadow-lg shadow-blue-200 relative z-10">
-            {{ $stats['pagos']->count() }} REGISTROS
+            {{ $stats['pagos']->total() }} REGISTROS
         </span>
     </div>
     <div class="overflow-x-auto">
@@ -276,6 +281,145 @@
             </tbody>
         </table>
     </div>
+    @if($stats['pagos']->hasPages())
+        <div class="px-8 py-4 border-t border-slate-100 bg-slate-50/40">
+            {{ $stats['pagos']->links() }}
+        </div>
+    @endif
 </div>
+
+{{-- MODAL DE EXPORTACIÓN DE REPORTES CON FILTROS --}}
+<div id="exportReportsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeReportsExportModal()">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden" x-data="{ rango: '{{ $stats['rango'] }}' }">
+        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <div>
+                <h3 id="exportReportsTitle" class="text-base font-black text-slate-800 uppercase tracking-tight">Exportar Reporte Financiero</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Personaliza el periodo y filtros antes de descargar</p>
+            </div>
+            <button type="button" onclick="closeReportsExportModal()" class="text-slate-400 hover:text-slate-600 p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <form id="exportReportsForm" action="{{ route('admin.reports.export.excel') }}" method="GET" data-turbo="false" onsubmit="setTimeout(closeReportsExportModal, 250)" class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <button type="button" id="rep-fmt-excel" onclick="setReportsExportFormat('excel')" class="py-2 rounded-lg text-xs font-bold transition-all cursor-pointer">📊 Excel (.xlsx)</button>
+                <button type="button" id="rep-fmt-pdf" onclick="setReportsExportFormat('pdf')" class="py-2 rounded-lg text-xs font-bold transition-all cursor-pointer">📄 PDF (Imprimible)</button>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Periodo</label>
+                <select name="rango" x-model="rango" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="mes_especifico">📅 Mes Específico</option>
+                    <option value="hoy">Hoy</option>
+                    <option value="semana">Esta Semana</option>
+                    <option value="mes">Mes Actual</option>
+                    <option value="anio">Este Año</option>
+                    <option value="personalizado">🛠️ Rango Personalizado</option>
+                </select>
+            </div>
+
+            <div x-show="rango === 'mes_especifico'" class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Año</label>
+                    <select name="year" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        @for($y = now()->year; $y >= 2024; $y--)
+                            <option value="{{ $y }}" {{ $stats['year'] == $y ? 'selected' : '' }}>{{ $y }}</option>
+                        @endfor
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Mes</label>
+                    <select name="month" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        @foreach(range(1, 12) as $m)
+                            <option value="{{ $m }}" {{ $stats['month'] == $m ? 'selected' : '' }}>{{ \Carbon\Carbon::create(null, $m)->translatedFormat('F') }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div x-show="rango === 'personalizado'" class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Desde</label>
+                    <input type="date" name="desde" value="{{ $stats['desde'] }}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Hasta</label>
+                    <input type="date" name="hasta" value="{{ $stats['hasta'] }}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Método</label>
+                    <select name="metodo" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="todos">Todos</option>
+                        <option value="efectivo" {{ request('metodo') === 'efectivo' ? 'selected' : '' }}>💵 Efectivo</option>
+                        <option value="qr" {{ request('metodo') === 'qr' ? 'selected' : '' }}>📱 QR</option>
+                        <option value="tarjeta" {{ request('metodo') === 'tarjeta' ? 'selected' : '' }}>💳 Tarjeta</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Concepto</label>
+                    <select name="concepto" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="todos">Todos</option>
+                        <option value="mensualidad" {{ request('concepto') === 'mensualidad' ? 'selected' : '' }}>Mensualidad</option>
+                        <option value="articulo_deportivo" {{ request('concepto') === 'articulo_deportivo' ? 'selected' : '' }}>Artículo</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Categoría</label>
+                    <select name="category_id" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="todas">Todas</option>
+                        @foreach($stats['categories'] ?? [] as $cat)
+                            <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->nombre }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeReportsExportModal()" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">Cancelar</button>
+                <button type="submit" id="exportReportsSubmit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer">
+                    Descargar Excel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function setReportsExportFormat(fmt) {
+    const form = document.getElementById('exportReportsForm');
+    const btnExcel = document.getElementById('rep-fmt-excel');
+    const btnPdf = document.getElementById('rep-fmt-pdf');
+    const submit = document.getElementById('exportReportsSubmit');
+    const title = document.getElementById('exportReportsTitle');
+
+    if (fmt === 'pdf') {
+        form.action = "{{ route('admin.reports.export.pdf') }}";
+        title.textContent = 'Exportar Reporte a PDF';
+        btnPdf.className = 'py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition-all cursor-pointer';
+        btnExcel.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition-all cursor-pointer';
+        submit.className = 'px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer';
+        submit.textContent = 'Descargar PDF';
+    } else {
+        form.action = "{{ route('admin.reports.export.excel') }}";
+        title.textContent = 'Exportar Reporte a Excel';
+        btnExcel.className = 'py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition-all cursor-pointer';
+        btnPdf.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition-all cursor-pointer';
+        submit.className = 'px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer';
+        submit.textContent = 'Descargar Excel';
+    }
+}
+
+function openReportsExportModal(fmt) {
+    setReportsExportFormat(fmt || 'excel');
+    document.getElementById('exportReportsModal').classList.remove('hidden');
+}
+
+function closeReportsExportModal() {
+    document.getElementById('exportReportsModal').classList.add('hidden');
+}
+</script>
 
 @endsection

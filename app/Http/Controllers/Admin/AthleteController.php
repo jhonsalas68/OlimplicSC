@@ -30,10 +30,11 @@ class AthleteController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('nombre', 'LIKE', "%$search%")
-                  ->orWhere('apellido_paterno', 'LIKE', "%$search%")
-                  ->orWhere('ci', 'LIKE', "%$search%");
+            $likeOp = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function($q) use ($search, $likeOp) {
+                $q->where('nombre', $likeOp, "%$search%")
+                  ->orWhere('apellido_paterno', $likeOp, "%$search%")
+                  ->orWhere('ci', $likeOp, "%$search%");
             });
         }
 
@@ -93,21 +94,28 @@ class AthleteController extends Controller
 
             // Agrupación por categorías para el dashboard inicial
             $athletesByCategory = [];
+            $totalAthletesCount = Athlete::count();
             $hasFilters = $request->filled('search') || $request->filled('category_id') || $request->filled('genero') || $request->filled('deuda') || ($request->has('tiene_seguro') && $request->tiene_seguro !== null && $request->tiene_seguro !== '') || ($request->has('estado') && $request->estado !== null && $request->estado !== '');
             if (!$hasFilters) {
+                $countsByCat = Athlete::selectRaw('category_id, COUNT(*) as total, SUM(CASE WHEN habilitado_booleano = true THEN 1 ELSE 0 END) as habilitados')
+                    ->groupBy('category_id')
+                    ->get()
+                    ->keyBy('category_id');
+
                 foreach ($categories as $cat) {
-                    $catAtletas = Athlete::where('category_id', $cat->id)->take(3)->get();
-                    if ($catAtletas->isNotEmpty()) {
+                    $catStats = $countsByCat->get($cat->id);
+                    if ($catStats && (int) $catStats->total > 0) {
                         $athletesByCategory[] = [
                             'category' => $cat,
-                            'athletes' => $catAtletas,
-                            'total' => Athlete::where('category_id', $cat->id)->count()
+                            'athletes' => Athlete::where('category_id', $cat->id)->latest()->take(4)->get(),
+                            'total' => (int) $catStats->total,
+                            'habilitados' => (int) ($catStats->habilitados ?? 0),
                         ];
                     }
                 }
             }
 
-            return view('admin.athletes.index', compact('athletes', 'categories', 'athletesByCategory', 'selectedCategory', 'hasFilters'));
+            return view('admin.athletes.index', compact('athletes', 'categories', 'athletesByCategory', 'selectedCategory', 'hasFilters', 'totalAthletesCount'));
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Error en AthleteController@index: ' . $e->getMessage() . ' - ' . $e->getTraceAsString());
             return view('admin.athletes.index', [
@@ -401,22 +409,15 @@ class AthleteController extends Controller
 
     public function destroy(Athlete $athlete)
     {
-        // Eliminar todas las imágenes del atleta de Cloudflare R2
-        foreach (['foto', 'foto_formulario', 'ci_anverso', 'ci_reverso', 'carnet_atleta_anverso', 'carnet_atleta_reverso'] as $field) {
-            if ($athlete->$field) {
-                $this->deleteFile($athlete->$field);
-            }
-        }
-
         \App\Services\ActivityLogger::log(
             'eliminacion_atleta', 
-            "Atleta eliminado del sistema: {$athlete->nombre} {$athlete->apellido_paterno}.",
+            "Atleta enviado a la papelera: {$athlete->nombre} {$athlete->apellido_paterno}.",
             null,
             ['nombre' => "{$athlete->nombre} {$athlete->apellido_paterno}", 'ci' => $athlete->ci]
         );
 
         $athlete->delete();
-        return redirect()->route('athletes.index')->with('success', 'Atleta eliminado.');
+        return redirect()->route('athletes.index')->with('success', 'Atleta enviado a la papelera (puedes restaurarlo desde Papelera).');
     }
 
     public function toggleHabilitado(Athlete $athlete)

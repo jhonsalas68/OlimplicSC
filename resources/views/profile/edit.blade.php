@@ -4,7 +4,11 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto">
-    <div class="bg-white shadow-sm border border-slate-100 rounded-2xl overflow-hidden p-8">
+    <div class="mb-6">
+        <h1 class="font-display text-2xl sm:text-[32px] font-bold text-[#0F2C59] leading-tight">Mi Perfil</h1>
+        <p class="text-sm text-slate-500 mt-1">Administra tu información personal y contraseña</p>
+    </div>
+    <div class="olympic-surface rounded-2xl overflow-hidden p-8">
         @if(session('status'))
             <div class="mb-6 p-4 bg-emerald-50 border border-emerald-100 rounded-xl text-emerald-700 text-sm font-medium flex items-center">
                 <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -51,6 +55,64 @@
             <div class="flex items-center justify-end space-x-4 pt-8 border-t border-slate-100">
                 <x-admin.button type="submit">
                     Actualizar Perfil
+                </x-admin.button>
+            </div>
+        </form>
+    </div>
+
+    {{-- Cambio de Contraseña --}}
+    <div class="olympic-surface rounded-2xl overflow-hidden p-8 mt-6"
+         x-data="{ pwd: '', confirm: '' }">
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-slate-800">Seguridad y Contraseña</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Tu nueva contraseña debe tener <strong>al menos 8 caracteres</strong>. Al cambiarla se cerrarán tus demás sesiones activas.</p>
+        </div>
+
+        <form action="{{ route('profile.password.update') }}" method="POST" class="space-y-6">
+            @csrf
+            @method('PUT')
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label for="current_password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Contraseña Actual</label>
+                    <input id="current_password" type="password" name="current_password" required autocomplete="current-password"
+                           class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    @error('current_password')
+                        <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="new_password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Nueva Contraseña</label>
+                    <input id="new_password" type="password" name="password" x-model="pwd" required minlength="8" autocomplete="new-password"
+                           placeholder="Mínimo 8 caracteres"
+                           class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <p class="mt-1.5 text-xs font-medium transition-colors"
+                       :class="pwd.length === 0 ? 'text-slate-400' : (pwd.length >= 8 ? 'text-emerald-600' : 'text-amber-600')">
+                        <span x-show="pwd.length === 0">Mínimo 8 caracteres</span>
+                        <span x-show="pwd.length > 0 && pwd.length < 8" x-text="`Faltan ${8 - pwd.length} caracteres (${pwd.length}/8)`"></span>
+                        <span x-show="pwd.length >= 8" x-text="`✓ Longitud válida (${pwd.length} caracteres)`"></span>
+                    </p>
+                    @error('password')
+                        <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="password_confirmation" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Confirmar Contraseña</label>
+                    <input id="password_confirmation" type="password" name="password_confirmation" x-model="confirm" required minlength="8" autocomplete="new-password"
+                           placeholder="Repite la nueva contraseña"
+                           class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <p class="mt-1.5 text-xs font-medium"
+                       x-show="confirm.length > 0"
+                       :class="pwd === confirm ? 'text-emerald-600' : 'text-rose-600'"
+                       x-text="pwd === confirm ? '✓ Las contraseñas coinciden' : 'Las contraseñas no coinciden'"></p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end pt-6 border-t border-slate-100">
+                <x-admin.button type="submit">
+                    Cambiar Contraseña
                 </x-admin.button>
             </div>
         </form>
